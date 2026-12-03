@@ -2,29 +2,46 @@ import { isCreatorMode } from "./creator-mode.js";
 
 export const LORUS_RARITY = {
   EPIC: "epic",
-  PLATINE: "platinelorus",
+  /** Route / récompenses Platine (ex. Roy) — libellé « Platine ». */
+  PLATINE: "platine",
+  PLATINE_LORUS: "platinelorus",
   MEGA: "megalorus",
 };
 
 export const LORUS_RARITY_FR = {
   epic: "Épique",
+  platine: "Platine",
   platinelorus: "Platine Lorus",
   megalorus: "Megalorus",
 };
 
 const PANEL_THEME_CLASS = {
   epic: "lorus-panel--epic",
+  platine: "lorus-panel--platinelorus",
   platinelorus: "lorus-panel--platinelorus",
   megalorus: "lorus-panel--megalorus",
 };
 
+const SHEET_THEME_SUFFIX = {
+  epic: "epic",
+  platine: "platinelorus",
+  platinelorus: "platinelorus",
+  megalorus: "megalorus",
+};
+
 export function getLorusRarity(perso) {
   const r = perso?.rarity;
-  if (r === LORUS_RARITY.PLATINE || r === LORUS_RARITY.MEGA) return r;
+  if (
+    r === LORUS_RARITY.PLATINE ||
+    r === LORUS_RARITY.PLATINE_LORUS ||
+    r === LORUS_RARITY.MEGA
+  ) {
+    return r;
+  }
   return LORUS_RARITY.EPIC;
 }
 
-/** Achat direct 1 000 pièces (rotation magasin — Épique). */
+/** Achat direct 1 000 pièces (rotation magasin — Épique). */
 export function canAppearInShopRotation(perso) {
   return getLorusRarity(perso) === LORUS_RARITY.EPIC;
 }
@@ -44,6 +61,7 @@ export function clearLorusPanelTheme(panel, sheet) {
   if (panel) {
     panel.classList.remove(
       PANEL_THEME_CLASS.epic,
+      PANEL_THEME_CLASS.platine,
       PANEL_THEME_CLASS.platinelorus,
       PANEL_THEME_CLASS.megalorus
     );
@@ -55,7 +73,8 @@ export function applyLorusPanelTheme(panel, sheet, rarity) {
   clearLorusPanelTheme(panel, sheet);
   const key = getLorusRarity({ rarity });
   if (panel && PANEL_THEME_CLASS[key]) panel.classList.add(PANEL_THEME_CLASS[key]);
-  if (sheet) sheet.classList.add(`lorus-sheet--${key}`);
+  const sheetKey = SHEET_THEME_SUFFIX[key] || key;
+  if (sheet) sheet.classList.add(`lorus-sheet--${sheetKey}`);
 }
 
 export function lorusRarityLabel(perso) {

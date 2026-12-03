@@ -1,4 +1,6 @@
 import { registerAndCheckSw, syncVersionOnBoot } from "./app-update.js";
+import { queueLaunchFanfareAfterBoot } from "./audio/launch-fanfare.js";
+import { applyLoadScreenVariant } from "./load-screen-pick.js";
 
 const BOOT_MS = 2000;
 
@@ -12,6 +14,7 @@ function initSyncUi() {
   els.screen = document.getElementById("sync-screen");
   els.pct = document.getElementById("sync-pct");
   els.bar = document.getElementById("sync-bar-fill");
+  applyLoadScreenVariant(els.screen);
 }
 
 function setSyncProgress(pct) {
@@ -26,7 +29,13 @@ function wait(ms) {
 }
 
 async function warmCaches() {
-  const urls = ["./images/persos/persos.json", "./src/main.js"];
+  const urls = [
+    "./images/persos/persos.json",
+    "./src/main.js",
+    "./images/load-screen.jpg",
+    "./images/load-screen-b.jpg",
+    "./images/load-screen-c.jpg",
+  ];
   await Promise.allSettled(
     urls.map((u) => fetch(`${u}?t=${Date.now()}`, { cache: "no-store" }))
   );
@@ -68,4 +77,5 @@ export async function runBootSync() {
   els.screen?.classList.add("sync-screen--done");
   await wait(180);
   els.screen?.remove();
+  queueLaunchFanfareAfterBoot();
 }

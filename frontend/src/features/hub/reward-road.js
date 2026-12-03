@@ -1,4 +1,4 @@
-import { addCurrency } from "./currency.js";
+import { addCurrency, createCurrencyIconEl } from "./currency.js";
 import { hasFullUnlock, isCreatorMode } from "./creator-mode.js";
 
 const ROAD_URL = "./data/reward-road.json";
@@ -56,7 +56,6 @@ function claimTier(tier) {
 }
 
 function iconForTier(tier) {
-  if (tier.type === "coins") return "◎";
   if (tier.type === "chest") {
     if (tier.chest === "legend") return "★";
     if (tier.chest === "gold") return "♦";
@@ -114,7 +113,19 @@ export async function renderRewardRoad() {
     bubble.className = "reward-node-bubble";
     bubble.disabled = state !== "ready";
     bubble.setAttribute("aria-label", `Récompense ${tier.label}, ${tier.trophies} trophées`);
-    bubble.innerHTML = `<span class="reward-node-icon" aria-hidden="true">${iconForTier(tier)}</span><span class="reward-node-label">${tier.label}</span>`;
+    if (tier.type === "coins") {
+      bubble.append(createCurrencyIconEl({ extraClass: "reward-node-coin" }));
+    } else {
+      const icon = document.createElement("span");
+      icon.className = "reward-node-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = iconForTier(tier);
+      bubble.append(icon);
+    }
+    const label = document.createElement("span");
+    label.className = "reward-node-label";
+    label.textContent = tier.label;
+    bubble.append(label);
 
     if (state === "ready") {
       bubble.addEventListener("click", () => {

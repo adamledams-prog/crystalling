@@ -206,7 +206,8 @@
   color: #e0c8ff;
 }
 
-.shop-picker-chip[data-lorus-rarity="platinelorus"] {
+.shop-picker-chip[data-lorus-rarity="platinelorus"],
+.shop-picker-chip[data-lorus-rarity="platine"] {
   border-color: rgba(210, 190, 255, 0.55);
   color: #ece6ff;
 }

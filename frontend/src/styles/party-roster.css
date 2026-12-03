@@ -1,0 +1,306 @@
+.party-room-slot {
+  position: relative;
+}
+
+.party-room-slot--self {
+  border-color: rgba(255, 214, 120, 0.75);
+  box-shadow: 0 0 14px rgba(255, 200, 80, 0.25);
+  cursor: pointer;
+}
+
+.party-room-slot-hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.party-room-slot-you {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #ffe4a8;
+  text-align: center;
+}
+
+.party-roster-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+}
+
+.party-roster-panel.hidden,
+.party-roster-panel[hidden] {
+  display: none !important;
+}
+
+.party-roster-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 10, 22, 0.92);
+}
+
+.party-roster-sheet {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  overflow: auto;
+  padding:
+    max(0.65rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    calc(max(0.85rem, env(safe-area-inset-bottom)) + 3.5rem)
+    max(0.75rem, env(safe-area-inset-left));
+  border-radius: 0;
+  border: none;
+  background: rgba(8, 18, 36, 0.97);
+  box-shadow: none;
+}
+
+.party-roster-panel:not(.hidden) .party-roster-ready {
+  position: fixed;
+  z-index: 95;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  right: max(0.75rem, env(safe-area-inset-right));
+  pointer-events: auto;
+}
+
+.party-roster-ready {
+  min-width: 5.5rem;
+  padding: 0.65rem 1.35rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--ink, #1a1208);
+  background: linear-gradient(180deg, #f5d76e, #e8c547);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.party-roster-ready:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.party-roster-ready.party-ready-btn--on {
+  color: #f8f4e8;
+  background: linear-gradient(180deg, #4a5568, #2d3748);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.party-roster-close {
+  position: absolute;
+  top: max(0.5rem, env(safe-area-inset-top));
+  right: max(0.55rem, env(safe-area-inset-right));
+  z-index: 2;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.party-roster-board {
+  --party-slot-gap: clamp(0.35rem, 2vw, 0.65rem);
+  --party-slot-size: min(22vw, 7.25rem);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  align-items: center;
+  justify-items: stretch;
+  gap: clamp(0.5rem, 3vw, 1.25rem);
+  width: 100%;
+  max-width: min(96vw, 40rem);
+  margin: auto;
+  min-height: 0;
+}
+
+.party-roster-panel .party-roster-col {
+  width: 100% !important;
+  max-width: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.party-roster-panel .party-roster-label {
+  align-self: center;
+  margin: 0;
+  font-size: clamp(0.78rem, 2.8vw, 1rem);
+}
+
+.party-roster-panel .party-roster-slots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, auto);
+  gap: var(--party-slot-gap);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.party-roster-panel .hub-slot-name {
+  display: none !important;
+}
+
+.party-roster-panel .hub-slot--party {
+  --hub-char: var(--party-slot-size);
+  min-height: calc(var(--party-slot-size) + 0.35rem);
+  width: 100%;
+  aspect-ratio: 1;
+  padding: clamp(0.25rem, 1.2vw, 0.45rem);
+}
+
+.party-roster-panel .hub-slot-char {
+  width: calc(var(--party-slot-size) * 0.82);
+  height: calc(var(--party-slot-size) * 0.82);
+}
+
+.hub-slot--pickable {
+  cursor: pointer;
+}
+
+.hub-slot--pickable:hover {
+  filter: brightness(1.08);
+}
+
+.hub-slot-empty-hint {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.lorus-equip-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+.lorus-equip-picker.hidden,
+.lorus-equip-picker[hidden] {
+  display: none !important;
+}
+
+.lorus-equip-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.lorus-equip-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 26rem);
+  max-height: 55dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem 0.75rem;
+  border-radius: 14px 14px 10px 10px;
+  background: rgba(12, 28, 48, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.lorus-equip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lorus-equip-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.lorus-equip-close {
+  font: inherit;
+  border: none;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.lorus-equip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: 0.4rem;
+  overflow-y: auto;
+}
+
+.lorus-equip-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.25rem;
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  cursor: pointer;
+}
+
+.lorus-equip-card__name {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lorus-equip-card__img--pixel {
+  image-rendering: pixelated;
+}
+
+.lorus-equip-empty {
+  margin: 0.5rem 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.lorus-equip-clear {
+  align-self: center;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 180, 180, 0.45);
+  color: #ffd0d0;
+  background: rgba(80, 20, 20, 0.45);
+  cursor: pointer;
+}

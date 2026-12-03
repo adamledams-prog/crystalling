@@ -200,6 +200,11 @@ body.mode-creator .reward-debug:not(.hidden) {
   line-height: 1;
 }
 
+.reward-node-bubble .hub-currency-icon.reward-node-coin {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
 .reward-node-label {
   font-size: 0.62rem;
   font-weight: 800;

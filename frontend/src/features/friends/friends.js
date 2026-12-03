@@ -1,10 +1,34 @@
 import {
-  addFriendByCode,
   formatFriendCode,
+  friendBattleCardId,
+  friendDisplayName,
   getFriendCode,
   getFriends,
   removeFriend,
+  requestFriendByCode,
 } from "./friends-store.js";
+import {
+  setFriendRequestsListener,
+  startFriendRequestPolling,
+  syncFriendInbox,
+} from "./friends-requests.js";
+import {
+  fetchFriendsPresenceMap,
+  getFriendDirectoryProfile,
+  pulseSocialPresence,
+  startFriendsPresencePolling,
+  stopFriendsPresencePolling,
+  syncFriendProfilesFromPresence,
+} from "./friends-presence.js";
+import { initProfileDirectorySync } from "./friends-profile-directory.js";
+import { buildFriendMiniCard, ensureBattleCardsReady } from "../profile/profile.js";
+import { pseudoInitial } from "../profile/profile-store.js";
+import {
+  inviteFriendToParty,
+  isWaitingForFriend,
+  refreshPartyInviteState,
+  startPartyInviteLoop,
+} from "../play/party-invite.js";
 
 let addOpen = false;
 
@@ -64,10 +88,14 @@ export function refreshProfileFriendCode() {
   if (el) el.textContent = formatFriendCode(getFriendCode());
 }
 
-export function renderFriendsList() {
+export async function renderFriendsList() {
   const list = document.getElementById("friends-list");
   const empty = document.getElementById("friends-empty");
   if (!list) return;
+
+  await ensureBattleCardsReady();
+  const presence = await fetchFriendsPresenceMap();
+  await syncFriendProfilesFromPresence();
 
   const friends = getFriends();
   list.replaceChildren();
@@ -79,8 +107,21 @@ export function renderFriendsList() {
   }
 
   for (const friend of friends) {
+    const online = presence.get(friend.code);
+    const isOnline = Boolean(online);
+    const directory = getFriendDirectoryProfile(friend.code);
+    const displayName = friendDisplayName(friend, online, directory);
+
     const li = document.createElement("li");
     li.className = "friends-item";
+    if (isOnline) li.classList.add("friends-item--online");
+
+    const cardMount = document.createElement("div");
+    cardMount.className = "friends-item-card-wrap";
+    const miniCard = buildFriendMiniCard(friendBattleCardId(friend, online, directory), {
+      name: displayName,
+    });
+    if (miniCard) cardMount.append(miniCard);
 
     const main = document.createElement("div");
     main.className = "friends-item-main";
@@ -88,57 +129,107 @@ export function renderFriendsList() {
     const avatar = document.createElement("span");
     avatar.className = "friends-item-avatar";
     avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = friend.code.slice(-2);
+    avatar.textContent = pseudoInitial(displayName);
+
+    const dot = document.createElement("span");
+    dot.className = "friends-item-online-dot";
+    dot.setAttribute("aria-hidden", "true");
+    dot.title = isOnline ? "En ligne" : "Hors ligne";
 
     const meta = document.createElement("div");
     meta.className = "friends-item-meta";
 
     const title = document.createElement("p");
     title.className = "friends-item-name";
-    title.textContent = "Ami";
+    title.textContent = displayName;
 
     const code = document.createElement("p");
     code.className = "friends-item-code";
     code.textContent = `Code ${friend.code}`;
 
-    meta.append(title, code);
-    main.append(avatar, meta);
+    const status = document.createElement("p");
+    status.className = "friends-item-status";
+    status.textContent = isOnline ? "En ligne" : "Hors ligne";
+    status.setAttribute("aria-label", `Statut : ${status.textContent}`);
+
+    meta.append(title, code, status);
+    main.append(dot, avatar, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "friends-item-actions";
+
+    const waiting = isWaitingForFriend(friend.code);
+    const partyBtn = document.createElement("button");
+    partyBtn.type = "button";
+    partyBtn.className = "friends-item-party";
+    partyBtn.textContent = waiting ? "En attente…" : "Partie";
+    partyBtn.disabled = waiting;
+    partyBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const res = await inviteFriendToParty(friend.code);
+      if (!res.ok) {
+        showToast("Serveur indisponible — lance npm run dev avec l’API.", { error: true });
+        return;
+      }
+      showToast(res.already ? "Invitation déjà envoyée." : "En attente de l’autre…");
+      renderFriendsList();
+    });
 
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "friends-item-remove";
-    removeBtn.setAttribute("aria-label", `Retirer l’ami ${friend.code}`);
+    removeBtn.setAttribute("aria-label", `Retirer ${displayName}`);
     removeBtn.textContent = "×";
-    removeBtn.addEventListener("click", () => {
+    removeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       removeFriend(friend.code);
       renderFriendsList();
       showToast("Ami retiré de la liste.");
     });
 
-    li.append(main, removeBtn);
+    actions.append(partyBtn, removeBtn);
+
+    li.addEventListener("click", () => {
+      if (waiting) return;
+      showToast(`${displayName} — touche Partie pour l’inviter.`);
+    });
+
+    li.append(cardMount, main, actions);
     list.append(li);
   }
 }
 
 export function initFriendsUi() {
+  initProfileDirectorySync();
   getFriendCode();
   refreshProfileFriendCode();
+
+  setFriendRequestsListener((ev) => {
+    if (ev?.toast) showToast(ev.toast, { error: Boolean(ev.error) });
+    if (ev?.refresh || ev?.added) {
+      syncFriendProfilesFromPresence().then(() => renderFriendsList());
+    }
+  });
 
   document.getElementById("friends-add-btn")?.addEventListener("click", openAddFriendPanel);
   document.getElementById("friends-add-close")?.addEventListener("click", closeAddFriendPanel);
   document.getElementById("friends-add-backdrop")?.addEventListener("click", closeAddFriendPanel);
 
-  document.getElementById("friends-add-form")?.addEventListener("submit", (e) => {
+  document.getElementById("friends-add-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("friends-add-input");
-    const result = addFriendByCode(input?.value);
+    const submit = e.target.querySelector(".friends-add-submit");
+    if (submit) submit.disabled = true;
+    setAddHint("Vérification du code…");
+    const result = await requestFriendByCode(input?.value);
+    if (submit) submit.disabled = false;
     if (!result.ok) {
       setAddHint(result.error);
       return;
     }
     closeAddFriendPanel();
-    renderFriendsList();
-    showToast("Ami ajouté !");
+    pulseSocialPresence();
+    showToast(result.already ? "Demande déjà envoyée." : "Demande envoyée — en attente de réponse.");
   });
 
   const input = document.getElementById("friends-add-input");
@@ -162,6 +253,8 @@ export function initFriendsUi() {
     if (e.key !== "Escape" || !addOpen) return;
     closeAddFriendPanel();
   });
+
+  startFriendRequestPolling();
 }
 
 function showProfileCopyToast(message = "Code copié.") {
@@ -179,5 +272,13 @@ function showProfileCopyToast(message = "Code copié.") {
 
 export function onFriendsScreenOpen() {
   getFriendCode();
-  renderFriendsList();
+  startPartyInviteLoop();
+  startFriendRequestPolling();
+  syncFriendInbox();
+  refreshPartyInviteState().then(() => renderFriendsList());
+  startFriendsPresencePolling(() => renderFriendsList());
+}
+
+export function onFriendsScreenClose() {
+  stopFriendsPresencePolling();
 }

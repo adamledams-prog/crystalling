@@ -112,6 +112,94 @@ body.mode-friends {
   color: rgba(230, 240, 255, 0.85);
 }
 
+.friends-requests-section {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.friends-requests-section.hidden,
+.friends-requests-section[hidden] {
+  display: none !important;
+}
+
+.friends-requests-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.friends-request-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 12px;
+  background: rgba(255, 220, 140, 0.12);
+  border: 1px solid rgba(255, 210, 120, 0.35);
+}
+
+.friends-request-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #0a1e3d;
+  background: linear-gradient(145deg, #ffe8a0, #f0c060);
+  border-radius: 50%;
+}
+
+.friends-request-body {
+  min-width: 0;
+}
+
+.friends-request-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.friends-request-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(230, 240, 255, 0.88);
+}
+
+.friends-request-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.friends-request-btn {
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.friends-request-btn--accept {
+  color: #0a1e3d;
+  background: linear-gradient(180deg, #b8f0c8, #5ec98a);
+}
+
+.friends-request-btn--refuse {
+  color: #f5e8e8;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
 .friends-list {
   list-style: none;
   margin: 0;
@@ -135,11 +223,69 @@ body.mode-friends {
   border: 1px solid rgba(160, 210, 255, 0.25);
 }
 
+.friends-item--online {
+  border-color: rgba(100, 240, 150, 0.45);
+  box-shadow: 0 0 0 1px rgba(100, 240, 150, 0.15);
+}
+
+.friends-item-card-wrap {
+  flex-shrink: 0;
+  width: 5.5rem;
+  min-height: 4.25rem;
+}
+
+.friends-item-card-wrap .friends-item-card.battle-card--friend-mini {
+  width: 100%;
+  transform: scale(0.88);
+  transform-origin: left center;
+  font-size: 0.42rem;
+}
+
+.friends-item-card-wrap .battle-card--friend-mini .battle-card__name {
+  font-size: 0.62rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 4.6rem;
+}
+
+.friends-item-card-wrap .battle-card--friend-mini .battle-card__title {
+  display: none;
+}
+
+.friends-item-online-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #6a7a8a;
+  border: 2px solid rgba(8, 28, 56, 0.9);
+  flex-shrink: 0;
+}
+
+.friends-item--online .friends-item-online-dot {
+  background: #5cff8a;
+  box-shadow: 0 0 8px rgba(92, 255, 138, 0.65);
+}
+
+.friends-item-status {
+  margin: 0.1rem 0 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: rgba(180, 200, 230, 0.85);
+}
+
+.friends-item--online .friends-item-status {
+  color: #8dffb8;
+}
+
 .friends-item-main {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.55rem;
   min-width: 0;
+  flex: 1;
 }
 
 .friends-item-avatar {
@@ -174,6 +320,38 @@ body.mode-friends {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: rgba(190, 220, 255, 0.92);
+}
+
+.friends-item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.friends-item-party {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  color: #0a1e3d;
+  background: linear-gradient(180deg, #9dffb8, #4cd87a);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.friends-item-party:disabled {
+  opacity: 0.85;
+  cursor: default;
+  background: rgba(255, 255, 255, 0.25);
+  color: #e8f2ff;
+}
+
+.friends-item {
+  cursor: pointer;
 }
 
 .friends-item-remove {

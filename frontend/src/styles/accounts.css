@@ -1,0 +1,123 @@
+.hub-nav-btn--accounts {
+  color: var(--cream);
+  background: linear-gradient(180deg, #4a7ab5, #2a5288);
+  border-color: rgba(160, 210, 255, 0.45);
+}
+
+.hub-nav-btn--accounts:hover {
+  filter: brightness(1.08);
+}
+
+.accounts-panel .lorus-sheet {
+  width: min(96vw, 420px);
+  border-color: rgba(110, 181, 232, 0.55);
+  background: linear-gradient(165deg, #1a4a7a 0%, #153458 50%, #0f2f55 100%);
+}
+
+.accounts-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.65rem 1rem 1rem;
+  max-height: min(62dvh, 360px);
+}
+
+.accounts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow-y: auto;
+}
+
+.accounts-item-btn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  gap: 0.1rem 0.55rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  text-align: left;
+  color: var(--cream);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(160, 210, 255, 0.32);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.accounts-item--active .accounts-item-btn {
+  border-color: rgba(232, 197, 71, 0.65);
+  background: rgba(20, 48, 82, 0.85);
+  box-shadow: 0 0 0 1px rgba(232, 197, 71, 0.25);
+}
+
+.accounts-item-btn:hover {
+  border-color: rgba(160, 210, 255, 0.55);
+}
+
+.accounts-item-avatar {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  font-weight: 900;
+  color: #0a1e3d;
+  background: linear-gradient(180deg, #d8ecff, #8ec5f0);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.accounts-item-label {
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.accounts-item-sub {
+  grid-column: 2;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(200, 225, 255, 0.82);
+}
+
+.accounts-empty {
+  margin: 0;
+  padding: 0.35rem 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.accounts-empty.hidden {
+  display: none !important;
+}
+
+.btn-add-account {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.65rem 0.9rem;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0a1e3d;
+  background: linear-gradient(180deg, #b8e2ff, #6eb5e8);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.btn-add-account:hover {
+  filter: brightness(1.06);
+}
+
+.accounts-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}

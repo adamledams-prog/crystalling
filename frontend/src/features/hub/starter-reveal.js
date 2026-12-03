@@ -144,15 +144,12 @@ async function revealOne(root, item) {
 
 async function runRevealSequence(root, { lorus, cards }) {
   const title = root.querySelector(".starter-reveal__title");
-  const lead = root.querySelector(".starter-reveal__lead");
   const lorusBlock = root.querySelector(".starter-reveal__block--lorus");
   const cardsBlock = root.querySelector(".starter-reveal__block--cards");
   const goBtn = root.querySelector(".starter-reveal__go");
 
   title?.classList.add("starter-reveal__title--in");
-  await wait(TIMING.intro * 0.55);
-  lead?.classList.add("starter-reveal__lead--in");
-  await wait(TIMING.intro * 0.45);
+  await wait(TIMING.intro);
 
   lorusBlock?.classList.add("starter-reveal__block--visible");
   const lorusItems = [...lorusBlock?.querySelectorAll(".starter-reveal__item") ?? []];
@@ -230,18 +227,10 @@ export async function playStarterRevealIfNeeded() {
   flash.className = "starter-reveal__flash";
   flash.setAttribute("aria-hidden", "true");
 
-  const crown = document.createElement("p");
-  crown.className = "starter-reveal__kicker";
-  crown.textContent = "Bienvenue dans l’arène";
-
   const title = document.createElement("h2");
   title.id = "starter-reveal-title";
-  title.className = "starter-reveal__title";
-  title.textContent = "Tes déblocages";
-
-  const lead = document.createElement("p");
-  lead.className = "starter-reveal__lead";
-  lead.innerHTML = `<strong>${STARTER_LORUS_COUNT} Lorus</strong> et <strong>${STARTER_CARD_COUNT} cartes</strong> pour débuter ton aventure`;
+  title.className = "starter-reveal__title starter-reveal__title--welcome";
+  title.textContent = "Bienvenue";
 
   const lorusBlock = document.createElement("section");
   lorusBlock.className = "starter-reveal__block starter-reveal__block--lorus";
@@ -275,7 +264,7 @@ export async function playStarterRevealIfNeeded() {
   goBtn.textContent = "C’est parti !";
   goBtn.disabled = true;
 
-  sheet.append(flash, crown, title, lead, lorusBlock, divider, cardsBlock, goBtn);
+  sheet.append(flash, title, lorusBlock, divider, cardsBlock, goBtn);
   root.append(backdrop, sunburst, sparkles, sheet);
 
   const finish = async () => {
@@ -306,7 +295,6 @@ export async function playStarterRevealIfNeeded() {
     cardsBlock.classList.add("starter-reveal__block--visible");
     root.classList.add("starter-reveal--ready");
     title.classList.add("starter-reveal__title--in");
-    lead.classList.add("starter-reveal__lead--in");
     goBtn.disabled = false;
     goBtn.focus();
     return;

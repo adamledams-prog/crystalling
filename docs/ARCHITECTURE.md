@@ -32,15 +32,13 @@ frontend/
 
 **Flux actuel :** tout est client-side (`localStorage`). Le catalogue personnages est lu depuis `/images/persos/persos.json`.
 
-## Backend (`backend/`) — à venir
+## Backend (`backend/`)
 
-Pistes prévues :
+- API REST lobby (présence, invitations, profils)
+- **WebSocket** `ws://…/ws` — invitations et `party:update` en temps réel
+- Voir [MULTIPLAYER.md](MULTIPLAYER.md)
 
-- `GET /api/persos` — catalogue synchronisé
-- `POST /api/matchmaking` — file d’attente
-- WebSocket — parties temps réel
-
-Le stub `backend/src/server.js` ne sert que de point d’ancrage pour plus tard.
+Pistes futures : `GET /api/persos`, sync deck, combat carte par carte via WebSocket.
 
 ## Données personnages
 

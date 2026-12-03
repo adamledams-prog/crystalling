@@ -53,18 +53,19 @@ export function syncCreatorNavUi() {
   }
   const resetBtn = document.getElementById("btn-creator-reset");
   if (resetBtn) {
-    resetBtn.hidden = !on;
-    resetBtn.classList.toggle("hidden", !on);
+    resetBtn.hidden = false;
+    resetBtn.classList.remove("hidden");
   }
 }
 
 export function initCreatorModeFromStorage() {
-  if (!isCreatorMode()) {
-    syncCreatorNavUi();
-    return;
+  if (isCreatorMode()) {
+    document.body.classList.add("mode-creator");
+    updateCreatorBadge(true);
+  } else {
+    document.body.classList.remove("mode-creator");
+    updateCreatorBadge(false);
   }
-  document.body.classList.add("mode-creator");
-  updateCreatorBadge(true);
   syncCreatorNavUi();
 }
 
@@ -120,9 +121,11 @@ export function initCreatorCodeUi({ onEnter, onExit, onReset } = {}) {
   });
 
   document.getElementById("btn-creator-reset")?.addEventListener("click", () => {
-    if (!isCreatorMode()) return;
+    const creator = isCreatorMode();
     const ok = confirm(
-      "Revenir aux 3 Lorus de départ, 2 cartes de combat et 0 clé ?\nLes pièces restent illimitées."
+      creator
+        ? "Revenir aux 3 Lorus de départ, 2 cartes de combat et 0 clé ?\nLes pièces restent illimitées."
+        : "Revenir aux 3 Lorus de départ, 2 cartes de combat et 0 clé ?\nTon pseudo, tes pièces, Platine et amis ne sont pas effacés."
     );
     if (!ok) return;
     onReset?.();

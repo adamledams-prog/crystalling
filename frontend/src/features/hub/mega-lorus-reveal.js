@@ -34,7 +34,7 @@ function ensureRoot() {
   rootEl.hidden = true;
   rootEl.setAttribute("role", "dialog");
   rootEl.setAttribute("aria-modal", "true");
-  rootEl.setAttribute("aria-label", "Megalorus débloqué");
+  rootEl.setAttribute("aria-label", "Lorus débloqué");
 
   const aurora = document.createElement("div");
   aurora.className = "mega-lorus-reveal__aurora";
@@ -89,7 +89,7 @@ function ensureRoot() {
 
   const badge = document.createElement("p");
   badge.className = "mega-lorus-reveal__badge";
-  badge.textContent = "MEGALORUS";
+  badge.textContent = "ÉPIQUE";
 
   const name = document.createElement("p");
   name.className = "mega-lorus-reveal__name";
@@ -110,6 +110,7 @@ function ensureRoot() {
   rootEl._classe = classe;
   rootEl._flash = flash;
   rootEl._dropWrap = dropWrap;
+  rootEl._badge = badge;
 
   return rootEl;
 }
@@ -147,10 +148,17 @@ export function isMegaLorusRevealPlaying() {
 }
 
 /**
- * Révélation d’achat Megalorus : fosse arc-en-ciel, chute depuis le haut,
- * fusion des spectres, anneaux puis zoom « impact » (pas de vol latéral comme la clé).
+ * Révélation d’achat Épique (ancienne anim Megalorus) : arc-en-ciel, chute,
+ * fusion des spectres, anneaux puis zoom « impact ».
  */
-export async function playMegaLorusReveal({ id, name: charName, src, pixelSrc, classe: charClasse }) {
+export async function playMegaLorusReveal({
+  id,
+  name: charName,
+  src,
+  pixelSrc,
+  classe: charClasse,
+  badge = "ÉPIQUE",
+}) {
   if (playing) return;
   playing = true;
 
@@ -169,6 +177,7 @@ export async function playMegaLorusReveal({ id, name: charName, src, pixelSrc, c
       el.classList.toggle("mega-lorus-reveal__hero--pixel", Boolean(pixelSrc && imgSrc === pixelSrc));
     }
 
+    if (root._badge) root._badge.textContent = badge;
     root._name.textContent = charName || "Lorus";
     root._classe.textContent =
       charClasse === "defenseur" ? "Défenseur" : charClasse === "attaquant" ? "Attaquant" : "";

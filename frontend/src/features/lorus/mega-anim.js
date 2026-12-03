@@ -439,7 +439,7 @@ async function playMegalorusHubFlash({ id, classe, hubFelt, fullSrc, name }) {
   placeHubCharacter({ id, classe, src: fullSrc, name });
 }
 
-async function playPlatineLorusHubFlash({ id, classe, hubFelt, fullSrc, name }) {
+async function playPlatineLorusHubFlash({ id, classe, hubFelt, fullSrc, name, rarity }) {
   if (prefersReducedMotion()) {
     placeHubCharacter({ id, classe, src: fullSrc, name });
     return;
@@ -457,7 +457,7 @@ async function playPlatineLorusHubFlash({ id, classe, hubFelt, fullSrc, name }) 
   els.sunburst?.classList.add("lorus-mega-sunburst--on", "lorus-mega-sunburst--platine");
 
   if (els.badge) {
-    els.badge.textContent = "PLATINE LORUS";
+    els.badge.textContent = rarity === "platine" ? "PLATINE" : "PLATINE LORUS";
     els.badge.hidden = false;
     els.badge.classList.add("lorus-mega-badge--platine");
   }
@@ -487,38 +487,6 @@ async function playPlatineLorusHubFlash({ id, classe, hubFelt, fullSrc, name }) 
   placeHubCharacter({ id, classe, src: fullSrc, name });
 }
 
-async function playEpicHubFlash({ id, classe, hubFelt, fullSrc, name }) {
-  if (prefersReducedMotion()) {
-    placeHubCharacter({ id, classe, src: fullSrc, name });
-    return;
-  }
-
-  const els = getStageEls();
-  if (!els?.stage || !els.hero || !els.heroImg || !hubFelt) {
-    placeHubCharacter({ id, classe, src: fullSrc, name });
-    return;
-  }
-
-  const endC = getHubCenter(hubFelt);
-  els.stage.hidden = false;
-  els.stage.classList.add("lorus-mega--active", "lorus-mega--epic");
-  els.sunburst?.classList.add("lorus-mega-sunburst--on");
-
-  if (els.heroName) els.heroName.textContent = name || "";
-  els.hero.style.left = `${endC.x}px`;
-  els.hero.style.top = `${endC.y}px`;
-  els.hero.className = "lorus-mega-hero lorus-mega-hero--show";
-
-  clearPixelSprite(els.heroImg, els.spriteEl);
-  els.heroImg.src = fullSrc || "";
-  els.heroImg.hidden = false;
-
-  await wait(480);
-  els.sunburst?.classList.remove("lorus-mega-sunburst--on");
-  hideStage(els);
-  placeHubCharacter({ id, classe, src: fullSrc, name });
-}
-
 export async function playMegaCharReveal({
   id,
   classe,
@@ -536,16 +504,10 @@ export async function playMegaCharReveal({
   try {
     onCloseLorus?.();
 
-    if (rarity === "megalorus" && id === "sanex") {
+    if (id === "sanex") {
       await playSanexOnHub({ id, classe, hubFelt, fullSrc, name });
-    } else if (rarity === "megalorus") {
-      await playMegalorusHubFlash({ id, classe, hubFelt, fullSrc, name });
-    } else if (rarity === "platinelorus") {
-      await playPlatineLorusHubFlash({ id, classe, hubFelt, fullSrc, name });
-    } else if (rarity === "epic") {
-      await playEpicHubFlash({ id, classe, hubFelt, fullSrc, name });
     } else {
-      placeHubCharacter({ id, classe, src: fullSrc, name });
+      await playMegalorusHubFlash({ id, classe, hubFelt, fullSrc, name, rarity });
     }
   } finally {
     playing = false;

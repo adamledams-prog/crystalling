@@ -25,8 +25,23 @@ export async function getSwRegistration() {
   }
 }
 
+function isLocalDevHost() {
+  const h = location.hostname;
+  return h === "localhost" || h === "127.0.0.1";
+}
+
 export async function registerAndCheckSw() {
   if (!("serviceWorker" in navigator)) return null;
+  const params = new URLSearchParams(location.search);
+  if (isLocalDevHost() && params.get("pwa") !== "1") {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.unregister();
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
   try {
     const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
     await reg.update();

@@ -1,8 +1,8 @@
 {
   "name": "Platine",
   "tiers": [
-    { "id": "plat-20", "stars": 20, "type": "coins", "amount": 50, "label": "50 pièces" },
-    { "id": "plat-50", "stars": 50, "type": "coins", "amount": 50, "label": "50 pièces" },
+    { "id": "plat-20", "stars": 20, "type": "coins", "amount": 75, "label": "75 pièces" },
+    { "id": "plat-50", "stars": 50, "type": "coins", "amount": 75, "label": "75 pièces" },
     {
       "id": "plat-75",
       "stars": 75,
@@ -11,6 +11,16 @@
       "label": "Herminy",
       "thumb": "./images/persos/herminy-pixel.png"
     },
-    { "id": "plat-100", "stars": 100, "type": "coins", "amount": 40, "label": "40 pièces" }
+    { "id": "plat-100", "stars": 100, "type": "coins", "amount": 60, "label": "60 pièces" },
+    { "id": "plat-150", "stars": 150, "type": "coins", "amount": 75, "label": "75 pièces" },
+    { "id": "plat-200", "stars": 200, "type": "coins", "amount": 75, "label": "75 pièces" },
+    {
+      "id": "plat-250",
+      "stars": 250,
+      "type": "lorus",
+      "lorusId": "roy",
+      "label": "Roy",
+      "thumb": "./images/persos/roy-pixel.png"
+    }
   ]
 }

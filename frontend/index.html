@@ -9,6 +9,44 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <script>
+      (function () {
+        var local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+        if (!local) return;
+        try {
+          if (location.search.indexOf("continue=1") !== -1) {
+            localStorage.setItem("guerre_browser_continue", "1");
+          }
+        } catch (e) {}
+        var key = "guerre_sw_cleared_v2";
+        if (sessionStorage.getItem(key) === "1") return;
+        if (!("serviceWorker" in navigator)) {
+          sessionStorage.setItem(key, "1");
+          return;
+        }
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          if (!regs.length) {
+            sessionStorage.setItem(key, "1");
+            return;
+          }
+          Promise.all(regs.map(function (r) {
+            return r.unregister();
+          })).then(function () {
+            sessionStorage.setItem(key, "1");
+            location.reload();
+          });
+        });
+      })();
+      window.__guerreContinueBrowser = function (ev) {
+        if (ev) ev.preventDefault();
+        try {
+          localStorage.setItem("guerre_browser_continue", "1");
+        } catch (e) {}
+        var url = new URL(location.href);
+        url.searchParams.delete("continue");
+        location.reload();
+      };
+    </script>
   </head>
   <body class="mode-onboarding boot-loading">
     <div
@@ -37,7 +75,7 @@
 
         <section class="robot-zone" id="robot-zone">
           <div class="bubble">
-            <p id="robot-message">Salut ! Installe l'application pour jouer à Guerre.</p>
+            <p id="robot-message">Salut ! Tu peux installer Guerre ou continuer dans le navigateur.</p>
           </div>
           <img
             class="robot"
@@ -70,6 +108,14 @@
         </section>
       </main>
       <button type="button" class="code-entry-btn" data-open-code id="btn-code-onboarding">Code</button>
+      <button
+        type="button"
+        class="btn-continue-browser onboarding-continue-fixed"
+        id="btn-continue-browser"
+        onclick="window.__guerreContinueBrowser(event)"
+      >
+        Continuer sans installer
+      </button>
     </div>
 
     <div id="screen-home" class="screen-home hidden" hidden aria-label="Menu principal">
@@ -83,20 +129,20 @@
             <section class="hub-column hub-column--attaquant" aria-label="Colonne attaquants">
               <h3 class="hub-column-label">Attaquant</h3>
               <ul class="hub-slots hub-slots--6">
-                <li class="hub-slot" data-col="attaquant" data-slot="0"></li>
-                <li class="hub-slot" data-col="attaquant" data-slot="1"></li>
-                <li class="hub-slot" data-col="attaquant" data-slot="2"></li>
-                <li class="hub-slot" data-col="attaquant" data-slot="3"></li>
-                <li class="hub-slot" data-col="attaquant" data-slot="4"></li>
-                <li class="hub-slot" data-col="attaquant" data-slot="5"></li>
+                <li class="hub-slot" data-roster="hub" data-col="attaquant" data-slot="0"></li>
+                <li class="hub-slot" data-roster="hub" data-col="attaquant" data-slot="1"></li>
+                <li class="hub-slot" data-roster="hub" data-col="attaquant" data-slot="2"></li>
+                <li class="hub-slot" data-roster="hub" data-col="attaquant" data-slot="3"></li>
+                <li class="hub-slot" data-roster="hub" data-col="attaquant" data-slot="4"></li>
+                <li class="hub-slot" data-roster="hub" data-col="attaquant" data-slot="5"></li>
               </ul>
             </section>
             <section class="hub-column hub-column--defenseur" aria-label="Colonne défenseurs">
               <h3 class="hub-column-label">Défenseur</h3>
               <ul class="hub-slots">
-                <li class="hub-slot" data-col="defenseur" data-slot="0"></li>
-                <li class="hub-slot" data-col="defenseur" data-slot="1"></li>
-                <li class="hub-slot" data-col="defenseur" data-slot="2"></li>
+                <li class="hub-slot" data-roster="hub" data-col="defenseur" data-slot="0"></li>
+                <li class="hub-slot" data-roster="hub" data-col="defenseur" data-slot="1"></li>
+                <li class="hub-slot" data-roster="hub" data-col="defenseur" data-slot="2"></li>
               </ul>
             </section>
           </div>
@@ -160,37 +206,28 @@
         </button>
 
         <div class="hub-top-left">
-          <div class="hub-keys" aria-label="Clés du magasin">
+          <div class="hub-top-strip" aria-label="Profil et Platine">
+            <div class="hub-profile-shell" id="hub-profile-zone">
+              <button type="button" class="hub-profile" id="hub-profile" aria-label="Profil">
+                <span class="hub-profile-card" id="hub-profile-card" aria-hidden="true"></span>
+                <span class="hub-avatar" id="hub-avatar" aria-hidden="true">?</span>
+                <span class="hub-profile-stack">
+                  <span class="hub-name" id="hub-name">Joueur</span>
+                  <span class="hub-card-slot" id="hub-mini-card" aria-hidden="true"></span>
+                </span>
+                <span class="sr-only" id="hub-card-title">Carte de combat</span>
+              </button>
+            </div>
             <button
               type="button"
-              class="hub-key hub-key--card"
-              id="hub-key-card"
-              aria-label="Clés carte de combat"
-              title="Utiliser une clé pour choisir une carte"
+              class="hub-platine-chip hub-nav-btn hub-nav-btn--platine"
+              id="btn-platine"
+              aria-label="Platine — points étoile"
             >
-              <span class="hub-key-glyph hub-key-glyph--card" aria-hidden="true">🃏</span>
-              <span class="hub-key-count" id="hub-key-card-count">0</span>
-            </button>
-            <button
-              type="button"
-              class="hub-key hub-key--lorus"
-              id="hub-key-lorus"
-              aria-label="Clés Lorus"
-              title="Utiliser une clé pour choisir un personnage"
-            >
-              <span class="hub-key-glyph" aria-hidden="true">🗝</span>
-              <span class="hub-key-count" id="hub-key-lorus-count">0</span>
+              <span class="hub-platine-chip__label">Platine</span>
+              <span class="hub-platine-chip__stars" id="hub-platine-stars">★ 0</span>
             </button>
           </div>
-          <button type="button" class="hub-profile" id="hub-profile" aria-label="Profil">
-            <span class="hub-profile-card" id="hub-profile-card" aria-hidden="true"></span>
-            <span class="hub-avatar" id="hub-avatar" aria-hidden="true">?</span>
-            <span class="hub-profile-stack">
-              <span class="hub-name" id="hub-name">Joueur</span>
-              <span class="hub-card-slot" id="hub-mini-card" aria-hidden="true"></span>
-            </span>
-            <span class="sr-only" id="hub-card-title">Carte de combat</span>
-          </button>
         </div>
 
         <p id="hub-creator-badge" class="hub-creator-badge hidden" hidden aria-live="polite">
@@ -205,29 +242,70 @@
         <nav class="hub-nav" aria-label="Navigation du hub">
           <div class="hub-nav-group hub-nav-group--left">
             <div class="hub-nav-col hub-nav-col--code">
-              <button type="button" class="hub-nav-btn hub-nav-btn--code" data-open-code id="btn-code">Code</button>
-              <button
-                type="button"
-                class="hub-nav-btn hub-nav-btn--reset hidden"
-                id="btn-creator-reset"
-                hidden
-                aria-label="Réinitialiser déblocages et clés"
-              >
-                Réinit.
-              </button>
+              <div class="hub-keys hub-keys--nav" aria-label="Clés du magasin">
+                <button
+                  type="button"
+                  class="hub-key hub-key--card"
+                  id="hub-key-card"
+                  aria-label="Clés carte de combat"
+                  title="Utiliser une clé pour choisir une carte"
+                >
+                  <span class="hub-key-glyph hub-key-glyph--card" aria-hidden="true">🃏</span>
+                  <span class="hub-key-count" id="hub-key-card-count">0</span>
+                </button>
+                <button
+                  type="button"
+                  class="hub-key hub-key--lorus"
+                  id="hub-key-lorus"
+                  aria-label="Clés Lorus"
+                  title="Utiliser une clé pour choisir un personnage"
+                >
+                  <span class="hub-key-glyph" aria-hidden="true">🗝</span>
+                  <span class="hub-key-count" id="hub-key-lorus-count">0</span>
+                </button>
+              </div>
+              <div class="hub-nav-pair" role="group" aria-label="Code et réinitialisation">
+                <button type="button" class="hub-nav-btn hub-nav-btn--code" data-open-code id="btn-code">Code</button>
+                <button
+                  type="button"
+                  class="hub-nav-btn hub-nav-btn--reset"
+                  id="btn-creator-reset"
+                  aria-label="Réinitialiser déblocages et clés"
+                >
+                  Réinit.
+                </button>
+                <button
+                  type="button"
+                  class="hub-nav-btn hub-nav-btn--chest hidden"
+                  id="btn-creator-chest"
+                  hidden
+                  aria-label="Coffre à butin créateur"
+                >
+                  Boîte
+                </button>
+              </div>
               <button type="button" class="hub-nav-btn hub-nav-btn--exit hidden" id="btn-creator-exit" hidden>
                 Quitter
               </button>
             </div>
             <div class="hub-nav-row" aria-label="Ressources">
-              <button type="button" class="hub-nav-btn hub-nav-btn--platine" id="btn-platine">Platine</button>
               <button type="button" class="hub-nav-btn hub-nav-btn--magasin" id="btn-magasin">Magasin</button>
               <button type="button" class="hub-nav-btn hub-nav-btn--lorus" id="btn-lorus">Lorus</button>
             </div>
           </div>
           <div class="hub-nav-col hub-nav-col--play">
+            <button type="button" class="hub-nav-btn hub-nav-btn--accounts" id="btn-accounts">
+              Comptes
+            </button>
             <button type="button" class="hub-nav-btn hub-nav-btn--amis" id="btn-amis">Amis</button>
-            <button type="button" class="hub-nav-btn hub-nav-btn--jouer" id="btn-jouer">Jouer</button>
+            <button
+              type="button"
+              class="hub-nav-btn hub-nav-btn--salle hidden"
+              id="btn-salle"
+              hidden
+            >
+              Salle
+            </button>
           </div>
         </nav>
       </div>
@@ -283,15 +361,132 @@
       </div>
     </div>
 
+    <div
+      id="play-enter-transition"
+      class="play-enter-transition hidden"
+      aria-hidden="true"
+      hidden
+    >
+      <p class="play-enter-label">Préparation de la partie…</p>
+    </div>
+
+    <div id="screen-play" class="screen-play hidden" hidden aria-label="Inviter un ami en partie">
+      <div class="play-lobby-layout play-lobby-layout--party">
+        <aside class="play-lobby-aside">
+          <button type="button" class="play-lobby-back" id="play-lobby-back">← Hub</button>
+          <h1 class="play-lobby-title">Partie</h1>
+          <p class="play-lobby-sub">
+            Touche un ami pour l’afficher, puis <strong>Partie</strong>. L’autre verra ton invitation dans le jeu.
+          </p>
+          <p id="play-lobby-status" class="play-lobby-status" aria-live="polite">
+            Chargement…
+          </p>
+        </aside>
+
+        <section class="play-lobby-stage play-lobby-stage--party" aria-labelledby="play-lobby-friends-title">
+          <h2 id="play-lobby-friends-title" class="play-lobby-stage-head">Mes amis</h2>
+          <ul class="play-lobby-friends play-lobby-friends--party" id="play-lobby-friends" role="list"></ul>
+          <p id="play-lobby-empty" class="play-lobby-empty hidden" hidden>
+            Aucun ami — ajoute-en depuis le bouton Amis dans le hub.
+          </p>
+        </section>
+      </div>
+      <p id="play-lobby-toast" class="play-lobby-toast hidden" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div id="screen-party-room" class="screen-party-room hidden" hidden aria-label="Salle de partie">
+      <div class="party-room-layout">
+        <header class="party-room-head">
+          <h1 class="party-room-title">Salle de partie</h1>
+        </header>
+        <p id="party-room-status" class="party-room-status" aria-live="polite">
+          Chargement de la salle…
+        </p>
+        <ul class="party-room-grid" id="party-room-grid" role="list" aria-label="10 places joueurs"></ul>
+        <footer class="party-room-foot">
+          <button type="button" class="party-room-quit" id="party-room-quit">
+            Quitter la partie
+          </button>
+          <button type="button" class="party-room-ready" id="party-room-ready">Prêt</button>
+          <p
+            id="party-room-toast"
+            class="party-room-toast hidden"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+        </footer>
+      </div>
+
+      <div id="party-roster-panel" class="party-roster-panel hidden" hidden aria-label="Équiper mes Lorus">
+        <div class="party-roster-backdrop" id="party-roster-backdrop"></div>
+        <div class="party-roster-sheet">
+          <button type="button" class="party-roster-close" id="party-roster-close" aria-label="Fermer">
+            ✕
+          </button>
+          <div class="party-roster-board">
+            <section class="hub-column hub-column--attaquant party-roster-col" aria-label="Attaquants">
+              <h3 class="hub-column-label party-roster-label">Attaquant</h3>
+              <ul class="hub-slots hub-slots--6 party-roster-slots">
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="attaquant" data-slot="0"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="attaquant" data-slot="1"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="attaquant" data-slot="2"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="attaquant" data-slot="3"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="attaquant" data-slot="4"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="attaquant" data-slot="5"></li>
+              </ul>
+            </section>
+            <section class="hub-column hub-column--defenseur party-roster-col" aria-label="Défenseurs">
+              <h3 class="hub-column-label party-roster-label">Défenseur</h3>
+              <ul class="hub-slots party-roster-slots party-roster-slots--defenseur">
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="defenseur" data-slot="0"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="defenseur" data-slot="1"></li>
+                <li class="hub-slot hub-slot--party" data-roster="party" data-col="defenseur" data-slot="2"></li>
+              </ul>
+            </section>
+          </div>
+          <button type="button" class="party-roster-ready" id="party-roster-ready">Prêt</button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="lorus-equip-picker"
+      class="lorus-equip-picker hidden"
+      hidden
+      role="dialog"
+      aria-labelledby="lorus-equip-title"
+      aria-modal="true"
+    >
+      <div class="lorus-equip-backdrop" id="lorus-equip-backdrop"></div>
+      <div class="lorus-equip-sheet">
+        <header class="lorus-equip-head">
+          <h3 id="lorus-equip-title" class="lorus-equip-title">Choisir un Lorus</h3>
+          <button type="button" class="lorus-equip-close" id="lorus-equip-close" aria-label="Fermer">✕</button>
+        </header>
+        <div id="lorus-equip-list" class="lorus-equip-list" role="list"></div>
+        <button type="button" class="lorus-equip-clear" id="lorus-equip-clear">Vider la case</button>
+      </div>
+    </div>
+
     <div id="screen-friends" class="screen-friends hidden" hidden aria-label="Amis">
       <div class="friends-layout">
         <aside class="friends-aside">
           <button type="button" class="friends-back" id="friends-back">← Hub</button>
           <h1 class="friends-title">Amis</h1>
-          <p class="friends-sub">Ta liste d’amis sur cet appareil — ajoute-les avec leur code à 4 chiffres.</p>
+          <p class="friends-sub">Ajoute un ami avec son code à 4 chiffres — il recevra une demande à accepter ou refuser.</p>
           <button type="button" class="friends-add-btn" id="friends-add-btn">Ajouter un ami</button>
         </aside>
         <section class="friends-main" aria-labelledby="friends-list-title">
+          <section
+            class="friends-requests-section hidden"
+            id="friends-requests-section"
+            hidden
+            aria-labelledby="friends-requests-title"
+          >
+            <h2 id="friends-requests-title" class="friends-main-head">Demandes</h2>
+            <ul class="friends-requests-list" id="friends-requests-list" role="list"></ul>
+          </section>
           <h2 id="friends-list-title" class="friends-main-head">Mes amis</h2>
           <ul class="friends-list" id="friends-list" role="list"></ul>
           <p id="friends-empty" class="friends-empty hidden" hidden>
@@ -314,7 +509,7 @@
       <div class="lorus-sheet friends-add-sheet">
         <header class="lorus-head">
           <h2 id="friends-add-title">Ajouter un ami</h2>
-          <p class="lorus-sub">Code à 4 chiffres</p>
+          <p class="lorus-sub">Code à 4 chiffres (affiché dans le profil de ton ami, après qu’il a ouvert le jeu)</p>
           <button type="button" class="lorus-close" id="friends-add-close" aria-label="Fermer">×</button>
         </header>
         <form id="friends-add-form" class="friends-add-form" autocomplete="off">
@@ -410,6 +605,109 @@
       </div>
     </article>
 
+    <div
+      id="lorus-detail-panel"
+      class="lorus-detail-panel hidden"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lorus-detail-name"
+    >
+      <div class="lorus-detail-backdrop" id="lorus-detail-backdrop" tabindex="-1" aria-hidden="true"></div>
+      <div class="lorus-detail-sheet">
+        <button type="button" class="lorus-detail-close" id="lorus-detail-close" aria-label="Fermer">×</button>
+        <div class="lorus-detail-layout">
+          <section class="lorus-detail-main" aria-label="Aperçu du Lorus">
+            <img
+              class="lorus-detail-hero"
+              id="lorus-detail-hero"
+              alt=""
+              width="280"
+              height="280"
+              draggable="false"
+            />
+            <h3 class="lorus-detail-name" id="lorus-detail-name">Lorus</h3>
+            <p class="lorus-detail-meta" id="lorus-detail-classe"></p>
+            <p class="lorus-detail-rarity" id="lorus-detail-rarity" hidden></p>
+          </section>
+          <aside class="lorus-detail-rail" aria-label="Niveau et statistiques">
+            <div class="lorus-detail-progress lorus-detail-progress--top" aria-label="Progression du Lorus">
+              <div class="lorus-detail-progress__wrap">
+                <div class="lorus-detail-progress__track" aria-hidden="true">
+                  <div class="lorus-detail-progress__fill" id="lorus-detail-progress-fill"></div>
+                </div>
+                <ol class="lorus-detail-progress__steps" aria-hidden="true">
+                  <li class="lorus-detail-progress__dot" data-lorus-level-dot="1"><span>1</span></li>
+                  <li class="lorus-detail-progress__dot" data-lorus-level-dot="2"><span>2</span></li>
+                  <li class="lorus-detail-progress__dot" data-lorus-level-dot="3"><span>3</span></li>
+                  <li class="lorus-detail-progress__dot" data-lorus-level-dot="4"><span>4</span></li>
+                </ol>
+              </div>
+            </div>
+            <ul class="lorus-detail-stats" aria-label="Statistiques">
+              <li class="lorus-detail-stat">
+                <span class="lorus-detail-stat__label">PV</span>
+                <span class="lorus-detail-stat__value" id="lorus-detail-pv">—</span>
+              </li>
+              <li class="lorus-detail-stat">
+                <span class="lorus-detail-stat__label">Dégâts</span>
+                <span class="lorus-detail-stat__value" id="lorus-detail-degat">—</span>
+              </li>
+              <li class="lorus-detail-stat">
+                <span class="lorus-detail-stat__label">Portée</span>
+                <span
+                  class="lorus-detail-stat__value lorus-detail-stat__value--portee"
+                  id="lorus-detail-portee"
+                  data-portee=""
+                >—</span>
+              </li>
+              <li class="lorus-detail-stat lorus-detail-stat--ultra" id="lorus-detail-ultra-row">
+                <div class="lorus-detail-stat__ultra-wrap">
+                  <span class="lorus-detail-stat__label">Ultra</span>
+                  <span class="lorus-detail-stat__value" id="lorus-detail-ultra">—</span>
+                  <p class="lorus-detail-stat__ultra-desc hidden" id="lorus-detail-ultra-desc"></p>
+                </div>
+              </li>
+            </ul>
+            <button type="button" class="lorus-detail-upgrade" id="lorus-detail-upgrade">
+              <span id="lorus-detail-upgrade-cost">30</span>
+            </button>
+            <p class="lorus-detail-lore" id="lorus-detail-lore" hidden></p>
+            <p id="lorus-detail-locked-hint" class="lorus-detail-locked-hint hidden" hidden>
+              Ce Lorus n’est pas encore débloqué — stats au niveau 1.
+            </p>
+          </aside>
+        </div>
+        <footer class="lorus-detail-foot">
+          <button type="button" class="lorus-detail-equip" id="lorus-detail-equip">Équiper</button>
+        </footer>
+      </div>
+    </div>
+
+    <article
+      class="lorus-panel accounts-panel hidden"
+      id="accounts-panel"
+      role="dialog"
+      aria-labelledby="accounts-title"
+      aria-modal="true"
+      hidden
+    >
+      <div class="lorus-backdrop" id="accounts-backdrop" tabindex="-1" aria-hidden="true"></div>
+      <div class="lorus-sheet">
+        <header class="lorus-head">
+          <h2 id="accounts-title">Changer de compte</h2>
+          <p class="lorus-sub">Toutes tes sauvegardes sur cet appareil</p>
+          <button type="button" class="lorus-close" id="accounts-close" aria-label="Fermer">×</button>
+        </header>
+        <div class="accounts-body">
+          <ul class="accounts-list" id="accounts-list" role="list"></ul>
+          <p id="accounts-empty" class="accounts-empty hidden" hidden>Aucun compte enregistré.</p>
+          <button type="button" class="btn-add-account" id="btn-add-account">Ajouter un compte</button>
+          <p class="accounts-hint">Un nouveau compte passe directement au choix du pseudo — sans réinstaller l’app.</p>
+        </div>
+      </div>
+    </article>
+
     <article
       class="lorus-panel profile-panel hidden"
       id="profile-panel"
@@ -494,13 +792,6 @@
             <div class="profile-colors" id="profile-colors" role="toolbar" aria-label="Couleur du pseudo"></div>
           </div>
 
-          <div class="profile-actions profile-actions--identity">
-            <div class="profile-quick-actions">
-              <button type="button" class="profile-quick" id="profile-open-cards">Choisir une carte</button>
-              <button type="button" class="profile-quick" id="profile-random">Aléatoire</button>
-              <button type="button" class="profile-quick" id="profile-revert">Annuler</button>
-            </div>
-          </div>
           </div>
 
           <div id="profile-view-cards" class="profile-view profile-view--cards hidden" role="tabpanel" aria-labelledby="profile-tab-cards" hidden>
@@ -606,6 +897,76 @@
       </div>
     </article>
 
+    <div
+      id="creator-chest-panel"
+      class="creator-chest-fs hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Coffre"
+      hidden
+    >
+      <div class="creator-chest-fs__stage creator-chest-fs__stage--chest" id="creator-chest-stage-chest">
+        <div class="creator-chest-fs__orbit" aria-hidden="true"></div>
+        <p class="creator-chest-fs__open-hint" id="creator-chest-open-hint">Touche pour ouvrir</p>
+        <div class="creator-chest-fs__open-fx" aria-hidden="true">
+          <div class="creator-chest-fs__beam"></div>
+          <div class="creator-chest-fs__chromatic"></div>
+          <div class="creator-chest-fs__open-vignette"></div>
+          <div class="creator-chest-fs__open-flash"></div>
+          <div class="creator-chest-fs__open-ring creator-chest-fs__open-ring--cyan"></div>
+          <div class="creator-chest-fs__open-ring creator-chest-fs__open-ring--gold"></div>
+          <div class="creator-chest-fs__open-shockwave"></div>
+          <div class="creator-chest-fs__open-rays"></div>
+          <div class="creator-chest-fs__open-sparks"></div>
+          <div class="creator-chest-fs__open-particles" id="creator-chest-open-particles"></div>
+          <div class="creator-chest-fs__loot-rise" id="creator-chest-loot-rise"></div>
+        </div>
+        <button type="button" class="creator-chest-fs__chest-hit" id="creator-chest-tap" aria-label="Ouvrir">
+          <span class="creator-chest-fs__glow" aria-hidden="true"></span>
+          <img
+            id="creator-chest-img"
+            class="creator-chest-fs__img"
+            src="./images/creator-chest.png"
+            alt=""
+            width="320"
+            height="320"
+            draggable="false"
+          />
+        </button>
+      </div>
+      <div
+        class="creator-chest-fs__stage creator-chest-fs__stage--rewards hidden"
+        id="creator-chest-stage-rewards"
+        hidden
+      >
+        <button
+          type="button"
+          class="creator-chest-fs__advance"
+          id="creator-chest-advance"
+          aria-label="Récompense suivante"
+        >
+          <div class="creator-chest-fs__reward" id="creator-chest-reward-text" aria-live="polite"></div>
+          <p class="creator-chest-fs__remain" id="creator-chest-remain"></p>
+        </button>
+      </div>
+      <div
+        class="creator-chest-fs__stage creator-chest-fs__stage--recap hidden"
+        id="creator-chest-stage-recap"
+        hidden
+      >
+        <button
+          type="button"
+          class="creator-chest-fs__recap-dismiss"
+          id="creator-chest-recap-close"
+          aria-label="Fermer le récapitulatif"
+        >
+          <h2 class="creator-chest-fs__recap-title">Récapitulatif</h2>
+          <ul class="creator-chest-fs__recap-list" id="creator-chest-recap-list" role="list"></ul>
+          <p class="creator-chest-fs__recap-hint">Touche pour revenir au hub</p>
+        </button>
+      </div>
+    </div>
+
     <article
       class="lorus-panel code-panel hidden"
       id="code-panel"
@@ -638,6 +999,30 @@
       </div>
     </article>
 
+    <div
+      id="game-invite-banner"
+      class="game-invite-banner hidden"
+      role="dialog"
+      aria-labelledby="game-invite-text"
+      aria-live="assertive"
+      hidden
+    >
+      <p id="game-invite-text" class="game-invite-text"></p>
+      <div class="game-invite-actions">
+        <button type="button" class="game-invite-btn game-invite-btn--accept" id="game-invite-accept">
+          Accepter
+        </button>
+        <button type="button" class="game-invite-btn game-invite-btn--refuse" id="game-invite-refuse">
+          Refuser
+        </button>
+      </div>
+    </div>
+    <p id="game-invite-toast" class="game-invite-toast hidden" role="status" aria-live="polite" hidden></p>
+
+    <script type="module">
+      import { applyLoadScreenVariant } from "/src/load-screen-pick.js";
+      applyLoadScreenVariant(document.getElementById("sync-screen"));
+    </script>
     <script src="/src/main.js" type="module"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-import { addCurrency, updateHubCurrencyDisplay } from "./currency.js";
+import { addCurrency, createCurrencyIconEl, updateHubCurrencyDisplay } from "./currency.js";
 import { isCreatorMode } from "./creator-mode.js";
 import { unlockLorus } from "./unlocks.js";
 import {
@@ -53,7 +53,6 @@ function tierState(tier) {
 }
 
 function iconForTier(tier) {
-  if (tier.type === "coins") return "◎";
   if (tier.type === "lorus") return "⚔";
   return "★";
 }
@@ -99,14 +98,22 @@ async function loadPlatine() {
 }
 
 function updateStarUi() {
+  const stars = getStarPoints();
   const el = document.getElementById("platine-stars");
-  if (el) el.textContent = String(getStarPoints());
+  if (el) el.textContent = String(stars);
+  const hubStars = document.getElementById("hub-platine-stars");
+  if (hubStars) hubStars.textContent = `★ ${stars}`;
   const fill = document.getElementById("platine-progress-fill");
   const tiers = platineData.tiers;
   if (!fill || !tiers.length) return;
   const max = tiers[tiers.length - 1].stars || 1;
-  const pct = Math.min(100, (getStarPoints() / max) * 100);
+  const pct = Math.min(100, (stars / max) * 100);
   fill.style.width = `${pct}%`;
+}
+
+/** Points étoile sur le hub (à côté de la carte de combat). */
+export function syncHubPlatineChip() {
+  updateStarUi();
 }
 
 function showPlatineToast(message) {
@@ -162,7 +169,19 @@ export async function renderPlatine() {
       label.textContent = tier.label;
       bubble.append(portrait, label);
     } else {
-      bubble.innerHTML = `<span class="platine-node-icon" aria-hidden="true">${iconForTier(tier)}</span><span class="platine-node-label">${tier.label}</span>`;
+      if (tier.type === "coins") {
+        bubble.append(createCurrencyIconEl({ extraClass: "platine-node-coin" }));
+      } else {
+        const icon = document.createElement("span");
+        icon.className = "platine-node-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = iconForTier(tier);
+        bubble.append(icon);
+      }
+      const label = document.createElement("span");
+      label.className = "platine-node-label";
+      label.textContent = tier.label;
+      bubble.append(label);
     }
 
     if (state === "ready") {
@@ -177,6 +196,7 @@ export async function renderPlatine() {
               src: ch.src,
               pixelSrc: ch.pixelSrc,
               classe: ch.classe,
+              rarity: ch.rarity,
             });
           }
         }

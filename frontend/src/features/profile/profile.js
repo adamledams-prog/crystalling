@@ -14,6 +14,8 @@ import {
   isBattleCardUnlocked,
 } from "../hub/unlocks.js";
 import { refreshProfileFriendCode } from "../friends/friends.js";
+import { pulseSocialPresence } from "../friends/friends-presence.js";
+import { syncActiveAccountPseudo } from "../accounts/account-store.js";
 
 const CARDS_URL = "./images/profile/battle-cards.json";
 const RARITY_ORDER = { legendary: 0, epic: 1, rare: 2, common: 3 };
@@ -445,6 +447,7 @@ function syncDraftToHub() {
   const hubName = document.getElementById("hub-name");
   const hubAvatar = document.getElementById("hub-avatar");
   const hubProfile = document.getElementById("hub-profile");
+  const hubProfileZone = document.getElementById("hub-profile-zone");
   const hubCardTitle = document.getElementById("hub-card-title");
   const hubProfileCard = document.getElementById("hub-profile-card");
   const name = getDraftName();
@@ -462,6 +465,8 @@ function syncDraftToHub() {
     hubProfile.dataset.rarity = card.rarity || "";
     hubProfile.style.setProperty("--profile-accent", card.accent || colorCss);
     hubProfile.setAttribute("aria-label", `Profil de ${name}, carte ${card.title}`);
+    hubProfileZone?.setAttribute("data-rarity", card.rarity || "");
+    hubProfileZone?.style.setProperty("--profile-accent", card.accent || colorCss);
     hubProfileCard?.setAttribute("data-theme", card.theme);
     if (hubCardTitle) hubCardTitle.textContent = card.title;
   }
@@ -478,6 +483,7 @@ export function applyHubProfileStyles() {
   const hubName = document.getElementById("hub-name");
   const hubAvatar = document.getElementById("hub-avatar");
   const hubProfile = document.getElementById("hub-profile");
+  const hubProfileZone = document.getElementById("hub-profile-zone");
   const hubCardTitle = document.getElementById("hub-card-title");
   const hubProfileCard = document.getElementById("hub-profile-card");
   const name = getSavedPseudo() || "Joueur";
@@ -495,17 +501,44 @@ export function applyHubProfileStyles() {
     hubProfile.dataset.rarity = card.rarity || "";
     hubProfile.style.setProperty("--profile-accent", card.accent || colorCss);
     hubProfile.setAttribute("aria-label", `Profil de ${name}, carte ${card.title}`);
+    hubProfileZone?.setAttribute("data-rarity", card.rarity || "");
+    hubProfileZone?.style.setProperty("--profile-accent", card.accent || colorCss);
     hubProfileCard?.setAttribute("data-theme", card.theme);
     if (hubCardTitle) hubCardTitle.textContent = card.title;
   } else if (hubCardTitle) {
     hubCardTitle.textContent = "Carte de combat";
     hubProfile?.setAttribute("aria-label", "Profil");
+    hubProfileZone?.removeAttribute("data-rarity");
   }
   renderHubMiniCard();
 }
 
 export function updateHubProfileDisplay() {
   applyHubProfileStyles();
+}
+
+let battleCardsCatalogReady = null;
+
+export function ensureBattleCardsReady() {
+  if (battleCards.length) return Promise.resolve();
+  if (!battleCardsCatalogReady) battleCardsCatalogReady = loadBattleCards();
+  return battleCardsCatalogReady;
+}
+
+export function buildFriendMiniCard(cardId, { name } = {}) {
+  const card = getCardById(cardId) || getCardById("cubes-violet");
+  if (!card) return null;
+  const displayName = String(name ?? "").trim() || "…";
+  const article = buildBattleCardArticle(card, {
+    name: displayName,
+    colorCss: card.accent || getNameColorCss(),
+    equipped: false,
+    compact: true,
+    mini: false,
+  });
+  article.classList.add("battle-card--friend-mini", "friends-item-card");
+  article.title = `${displayName} — ${card.title || "Carte de combat"}`;
+  return article;
 }
 
 async function loadBattleCards() {
@@ -550,6 +583,8 @@ function saveProfile({ closeAfter = false } = {}) {
   setNameColorId(draftColorId);
   if (!isCardUnlocked(draftCardId)) draftCardId = clampEquippedCardId();
   setEquippedCardId(draftCardId);
+  syncActiveAccountPseudo();
+  pulseSocialPresence();
   takeSnapshot();
   applyHubProfileStyles();
   updateDirtyState();
@@ -657,13 +692,6 @@ export function initProfileUi() {
 
   document.getElementById("profile-save")?.addEventListener("click", () => {
     saveProfile({ closeAfter: true });
-  });
-
-  document.getElementById("profile-random")?.addEventListener("click", randomizeDraft);
-  document.getElementById("profile-revert")?.addEventListener("click", revertDraft);
-  document.getElementById("profile-open-cards")?.addEventListener("click", () => {
-    switchProfileView("cards");
-    document.getElementById("profile-tab-cards")?.focus();
   });
 
   document.querySelectorAll("[data-profile-view]").forEach((tab) => {

@@ -16,7 +16,8 @@ carte/
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # API :3000 + front http://localhost:5173
+npm run dev:web      # front seul (sans API — invitations désactivées)
 ```
 
 Build production :

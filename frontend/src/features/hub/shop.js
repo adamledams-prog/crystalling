@@ -1,4 +1,9 @@
-import { getCurrency, trySpendCurrency, updateHubCurrencyDisplay } from "./currency.js";
+import {
+  createCurrencyIconEl,
+  getCurrency,
+  trySpendCurrency,
+  updateHubCurrencyDisplay,
+} from "./currency.js";
 import {
   addCardKeys,
   addLorusKeys,
@@ -14,7 +19,7 @@ import {
   unlockBattleCard,
   unlockLorus,
 } from "./unlocks.js";
-import { playLorusKeyReveal, isLorusKeyRevealPlaying } from "./lorus-key-reveal.js";
+import { isLorusKeyRevealPlaying } from "./lorus-key-reveal.js";
 import { playMegaLorusReveal, isMegaLorusRevealPlaying } from "./mega-lorus-reveal.js";
 import { playCardKeyReveal, isCardKeyRevealPlaying } from "./card-key-reveal.js";
 import { closeLorusKeyPickerScene, openLorusKeyPickerScene } from "./lorus-key-picker-scene.js";
@@ -33,13 +38,9 @@ const ROTATION_MS = 10 * 60 * 1000;
 
 const PRICES = {
   lorusDirect: 1000,
-  lorusMega: 2000,
-  cardKey: 10,
+  cardKey: 20,
   lorusKey: 1100,
 };
-
-/** 1 chance sur 15 qu’un Megalorus apparaisse dans le magasin (par rotation). */
-const MEGA_LORUS_SHOP_ODDS = 15;
 
 let catalogPersos = [];
 let battleCards = [];
@@ -83,36 +84,6 @@ function lockedStandardLorusPool() {
     });
 }
 
-function lockedMegaLorusPool() {
-  return catalogPersos
-    .map((p, i) => ({ ...p, catalogIndex: i }))
-    .filter((p) => {
-      const id = p.id || p.src;
-      if (!id || getLorusRarity(p) !== LORUS_RARITY.MEGA) return false;
-      return !isLorusUnlocked(id, p.catalogIndex);
-    });
-}
-
-function pickMegaLorusOffer(slot) {
-  const pool = lockedMegaLorusPool();
-  if (!pool.length) return null;
-
-  const rand = mulberry32(slot * 0xca11ab1e + 0x15);
-  if (Math.floor(rand() * MEGA_LORUS_SHOP_ODDS) !== 0) return null;
-
-  const ch = pool[Math.floor(rand() * pool.length)];
-  return {
-    kind: "lorus_mega",
-    id: `lorus-mega-${ch.id}-${slot}`,
-    lorusId: ch.id,
-    name: ch.name,
-    classe: ch.classe,
-    thumb: ch.pixelSrc || ch.src,
-    rarity: LORUS_RARITY.MEGA,
-    price: PRICES.lorusMega,
-  };
-}
-
 function pickRotatingLorus(slot) {
   const pool = lockedStandardLorusPool();
   if (!pool.length) return [];
@@ -130,9 +101,6 @@ export function getShopOffers(now = Date.now()) {
   const slot = shopSlotIndex(now);
   const rotating = pickRotatingLorus(slot);
   const offers = [];
-
-  const mega = pickMegaLorusOffer(slot);
-  if (mega) offers.push(mega);
 
   for (const ch of rotating) {
     offers.push({
@@ -215,7 +183,7 @@ function renderShopOffers() {
     const head = document.createElement("div");
     head.className = "shop-offer-head";
 
-    if (offer.kind === "lorus_direct" || offer.kind === "lorus_mega") {
+    if (offer.kind === "lorus_direct") {
       const img = document.createElement("img");
       img.className = "shop-offer-thumb";
       img.src = offer.thumb;
@@ -239,13 +207,6 @@ function renderShopOffers() {
     title.textContent = offer.name;
     meta.append(title);
 
-    if (offer.rarity === LORUS_RARITY.MEGA) {
-      const tag = document.createElement("p");
-      tag.className = "shop-offer-tag shop-offer-tag--megalorus";
-      tag.textContent = LORUS_RARITY_FR.megalorus;
-      meta.append(tag);
-    }
-
     if (offer.classe) {
       const tag = document.createElement("p");
       tag.className = "shop-offer-tag";
@@ -263,7 +224,7 @@ function renderShopOffers() {
 
     const price = document.createElement("span");
     price.className = "shop-offer-price";
-    price.innerHTML = `<span class="shop-offer-coin" aria-hidden="true"></span> ${offer.price}`;
+    price.append(createCurrencyIconEl({ small: true }), document.createTextNode(` ${offer.price}`));
     foot.append(price);
 
     const btn = document.createElement("button");
@@ -275,17 +236,13 @@ function renderShopOffers() {
     btn.addEventListener("click", () => purchaseOffer(offer));
     foot.append(btn);
 
-    if (offer.kind === "lorus_mega") {
-      card.classList.add("shop-offer--megalorus");
-    }
-
     card.append(head, meta, foot);
     grid.append(card);
   }
 }
 
 async function purchaseOffer(offer) {
-  if (offer.kind === "lorus_direct" || offer.kind === "lorus_mega") {
+  if (offer.kind === "lorus_direct") {
     const idx = catalogPersos.findIndex((p) => p.id === offer.lorusId);
     if (idx >= 0 && isLorusUnlocked(offer.lorusId, idx)) {
       setShopToast("Tu possèdes déjà ce personnage.", { error: true });
@@ -300,7 +257,7 @@ async function purchaseOffer(offer) {
     return;
   }
 
-  if (offer.kind === "lorus_direct" || offer.kind === "lorus_mega") {
+  if (offer.kind === "lorus_direct") {
     const ch = catalogPersos.find((p) => p.id === offer.lorusId);
     const revealPayload = {
       id: offer.lorusId,
@@ -309,16 +266,10 @@ async function purchaseOffer(offer) {
       pixelSrc: ch?.pixelSrc || offer.thumb,
       classe: offer.classe ?? ch?.classe,
     };
-    if (offer.kind === "lorus_mega") {
-      await playMegaLorusReveal(revealPayload);
-    } else {
-      await playLorusKeyReveal(revealPayload);
-    }
+    await playMegaLorusReveal(revealPayload);
     unlockLorus(offer.lorusId);
     onLorusUnlocked();
-    const extra =
-      offer.kind === "lorus_mega" ? ` — ${LORUS_RARITY_FR.megalorus} !` : " !";
-    setShopToast(`${offer.name} rejoint tes Lorus${extra}`);
+    setShopToast(`${offer.name} rejoint tes Lorus !`);
   } else if (offer.kind === "card_key") {
     addCardKeys(1);
     setShopToast("Clé carte ajoutée — choisis ta récompense !");
@@ -604,11 +555,7 @@ function renderLorusPicker() {
         pixelSrc: ch.pixelSrc,
         classe: ch.classe,
       };
-      if (getLorusRarity(ch) === LORUS_RARITY.MEGA) {
-        await playMegaLorusReveal(revealPayload);
-      } else {
-        await playLorusKeyReveal(revealPayload);
-      }
+      await playMegaLorusReveal(revealPayload);
       unlockLorus(id);
       onLorusUnlocked();
       updateHubKeysDisplay();

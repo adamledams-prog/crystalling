@@ -1,6 +1,8 @@
+import { unlockLaunchAudio } from "./audio/launch-fanfare.js";
 import { runBootSync } from "./boot-sync.js";
 import { initAppUpdateUi } from "./app-update.js";
-import { isMegaAnimPlaying, playMegaCharReveal } from "./features/lorus/mega-anim.js";
+import { isMegaAnimPlaying } from "./features/lorus/mega-anim.js";
+import { initLorusDetailUi, openLorusDetail } from "./features/hub/lorus-detail.js";
 import { getSavedPseudo, setSavedPseudo } from "./features/profile/profile-store.js";
 import { initProfileUi, updateHubProfileDisplay } from "./features/profile/profile.js";
 import { initHubCurrency } from "./features/hub/currency.js";
@@ -13,8 +15,15 @@ import {
   initCreatorModeFromStorage,
   isCreatorMode,
 } from "./features/hub/creator-mode.js";
+import { initCreatorChestUi, syncCreatorChestUi } from "./features/hub/creator-chest.js";
 import { isLorusUnlocked, resetToStarterProgress } from "./features/hub/unlocks.js";
-import { clearHubCharacter } from "./features/hub/roster.js";
+import { clearHubCharacter, initHubRosterUi, reloadHubRosterFromStorage } from "./features/hub/roster.js";
+import { openRosterSlotEquip } from "./features/play/party-roster-ui.js";
+import {
+  getCatalogPersos,
+  loadPersosCatalog,
+  mergeLorusCharacters,
+} from "./features/lorus/lorus-catalog.js";
 import { setEquippedCardId } from "./features/profile/profile-store.js";
 import { updateHubCurrencyDisplay } from "./features/hub/currency.js";
 import { playStarterRevealIfNeeded } from "./features/hub/starter-reveal.js";
@@ -22,22 +31,58 @@ import { closeProfilePanel, refreshProfileUnlocks } from "./features/profile/pro
 import {
   initPlatineUi,
   renderPlatine,
+  syncHubPlatineChip,
   syncPlatineCreatorUi,
 } from "./features/hub/platine.js";
-import { initFriendsUi, onFriendsScreenOpen } from "./features/friends/friends.js";
 import {
-  applyLorusPanelTheme,
-  clearLorusPanelTheme,
-  getLorusRarity,
-  lorusRarityLabel,
-} from "./features/hub/lorus-rarity.js";
+  initFriendsUi,
+  onFriendsScreenClose,
+  onFriendsScreenOpen,
+  refreshProfileFriendCode,
+} from "./features/friends/friends.js";
+import {
+  ensureSocialPresenceLoop,
+  pulseSocialPresence,
+} from "./features/friends/friends-presence.js";
+import { initProfileDirectorySync } from "./features/friends/friends-profile-directory.js";
+import {
+  ensureAccountsMigrated,
+  saveAccountSnapshot,
+  getActiveAccountId,
+  syncActiveAccountPseudo,
+} from "./features/accounts/account-store.js";
+import { initAccountsUi } from "./features/accounts/accounts-ui.js";
+import {
+  enterPlayLobbyWithTransition,
+  initPlayLobbyUi,
+  leavePlayScreen,
+  onPlayLobbyOpen,
+} from "./features/play/play-lobby.js";
+import { initGameInviteBanner, startPartyInviteLoop } from "./features/play/party-invite.js";
+import {
+  dismissPartyRoomUi,
+  getSavedActiveParty,
+  initPartyRoomUi,
+  renderPartyRoomGrid,
+  syncHubPartyRoomButton,
+  tryRejoinPartyRoom,
+} from "./features/play/party-room.js";
+import {
+  applyInitialRoute,
+  initAppRouter,
+  pushScreenRoute,
+} from "./app-router.js";
+import { clearLorusPanelTheme, getLorusRarity, lorusRarityLabel } from "./features/hub/lorus-rarity.js";
 
 const STORAGE_TUTO_STEP = "guerre_tuto_step";
 const STORAGE_INSTALLED = "guerre_installed";
+const STORAGE_PENDING_NEW_ACCOUNT = "guerre_pending_new_account";
+const STORAGE_BROWSER_CONTINUE = "guerre_browser_continue";
 
 let deferredPrompt = null;
 
 const btnInstall = document.getElementById("btn-install");
+const btnContinueBrowser = document.getElementById("btn-continue-browser");
 const installHint = document.getElementById("install-hint");
 const installBlock = document.getElementById("install-block");
 const robotMessage = document.getElementById("robot-message");
@@ -48,13 +93,17 @@ const screenHome = document.getElementById("screen-home");
 const screenShop = document.getElementById("screen-shop");
 const screenPlatine = document.getElementById("screen-platine");
 const screenFriends = document.getElementById("screen-friends");
+const screenPlay = document.getElementById("screen-play");
+const screenPartyRoom = document.getElementById("screen-party-room");
 const lorusPanel = document.getElementById("lorus-panel");
 const lorusGrid = document.getElementById("lorus-grid");
 const lorusEmpty = document.getElementById("lorus-empty");
 
 const MSG = {
-  default: "Salut ! Installe l'application pour jouer à <strong>Guerre</strong>.",
-  canInstall: "Tu peux installer l'app maintenant — clique sur le bouton juste en dessous !",
+  default:
+    "Tu peux <strong>installer</strong> Guerre pour une meilleure expérience, ou appuyer sur <strong>Continuer sans installer</strong> pour jouer tout de suite.",
+  canInstall:
+    "Installe l’app avec le bouton ci-dessous, ou continue dans le navigateur si tu préfères.",
   refused: "Pas de souci. Tu pourras installer plus tard avec le bouton ou le menu du navigateur.",
   ios: "Sur iPhone ou iPad : dans Safari, touche <strong>Partager</strong> puis « Sur l'écran d'accueil ».",
   noHttps:
@@ -65,16 +114,19 @@ const MSG = {
   tutoPseudo:
     "Parfait, écris ton <strong>pseudo</strong> — c'est comme ça que les autres te verront.",
   tutoPseudoOk: (name) =>
-    `Nickel, <strong>${escapeHtml(name)}</strong> ! Bienvenue dans l'arène. Tourne en paysage et appuie sur <strong>Jouer</strong> quand tu veux.`,
+    `Nickel, <strong>${escapeHtml(name)}</strong> ! Bienvenue dans l'arène. Tourne en paysage et invite un ami via <strong>Amis</strong> pour une partie.`,
   tutoWelcomeBack: (name) =>
     `Re-bienvenue <strong>${escapeHtml(name)}</strong> !`,
+  newAccountPseudo:
+    "Nouveau compte sur cet appareil — choisis un <strong>pseudo</strong>. Pas besoin de réinstaller l’app.",
 };
 
 const TUTO_STEP_PSEUDO_DONE = 1;
 const APP_WATCH_MS = 10_000;
 
-/** Écran principal actif : onboarding | home | shop | platine | friends */
+/** Écran principal actif : onboarding | home | shop | platine | friends | play */
 let activeScreen = "onboarding";
+let pendingNewAccountPseudo = false;
 
 function escapeHtml(text) {
   return text
@@ -113,14 +165,36 @@ function rememberInstalled() {
   localStorage.setItem(STORAGE_INSTALLED, "1");
 }
 
-/** Tutoriel / menu : PWA installée ou mode créateur (code 5555). */
+function isBrowserContinue() {
+  return localStorage.getItem(STORAGE_BROWSER_CONTINUE) === "1";
+}
+
+function rememberBrowserContinue() {
+  localStorage.setItem(STORAGE_BROWSER_CONTINUE, "1");
+}
+
+/** Tutoriel / menu : app installée, PWA, mode créateur, ou « continuer » navigateur. */
 function isTutoUnlocked() {
-  return isOnGuerreApp() || isCreatorMode();
+  return (
+    isOnGuerreApp() || isCreatorMode() || isInstallRemembered() || isBrowserContinue()
+  );
+}
+
+function isNewAccountFlow() {
+  return (
+    pendingNewAccountPseudo || sessionStorage.getItem(STORAGE_PENDING_NEW_ACCOUNT) === "1"
+  );
+}
+
+function markNewAccountFlow(active) {
+  if (active) sessionStorage.setItem(STORAGE_PENDING_NEW_ACCOUNT, "1");
+  else sessionStorage.removeItem(STORAGE_PENDING_NEW_ACCOUNT);
 }
 
 function enterCreatorLobby() {
   enableCreatorMode();
   syncPlatineCreatorUi();
+  syncCreatorChestUi();
   if (!getSavedPseudo()) {
     setSavedPseudo("Créateur");
     localStorage.setItem(STORAGE_TUTO_STEP, String(TUTO_STEP_PSEUDO_DONE));
@@ -136,6 +210,7 @@ function enterCreatorLobby() {
 function exitCreatorLobby() {
   disableCreatorMode();
   syncPlatineCreatorUi();
+  syncCreatorChestUi();
   refreshProfileUnlocks();
   renderLorusGrid();
   refreshInstallUI();
@@ -166,6 +241,13 @@ function showInstallButton(show) {
   btnInstall.disabled = !show;
 }
 
+function showContinueBrowserButton(show) {
+  if (!btnContinueBrowser) return;
+  const visible = show && !isOnGuerreApp();
+  btnContinueBrowser.classList.toggle("hidden", !visible);
+  btnContinueBrowser.disabled = !visible;
+}
+
 function setHint(text) {
   if (text) {
     installHint.textContent = text;
@@ -183,19 +265,23 @@ function isTutoComplete() {
   return Boolean(getSavedPseudo()) && getTutoStep() >= TUTO_STEP_PSEUDO_DONE;
 }
 
-function showScreen(which) {
+function activateScreen(which) {
   activeScreen = which;
   const onboarding = which === "onboarding";
   const home = which === "home";
   const shop = which === "shop";
   const platine = which === "platine";
   const friends = which === "friends";
+  const play = which === "play";
+  const partyRoom = which === "partyRoom";
 
   document.body.classList.toggle("mode-onboarding", onboarding);
   document.body.classList.toggle("mode-home", home);
   document.body.classList.toggle("mode-shop", shop);
   document.body.classList.toggle("mode-platine", platine);
   document.body.classList.toggle("mode-friends", friends);
+  document.body.classList.toggle("mode-play", play);
+  document.body.classList.toggle("mode-party-room", partyRoom);
 
   screenOnboarding.classList.toggle("hidden", !onboarding);
   screenOnboarding.hidden = !onboarding;
@@ -207,6 +293,67 @@ function showScreen(which) {
   if (screenPlatine) screenPlatine.hidden = !platine;
   screenFriends?.classList.toggle("hidden", !friends);
   if (screenFriends) screenFriends.hidden = !friends;
+  screenPlay?.classList.toggle("hidden", !play);
+  if (screenPlay) screenPlay.hidden = !play;
+  screenPartyRoom?.classList.toggle("hidden", !partyRoom);
+  if (screenPartyRoom) screenPartyRoom.hidden = !partyRoom;
+}
+
+function runScreenEnterHook(which) {
+  tryLockLandscape();
+  if (which === "shop") refreshShopUi();
+  if (which === "platine") {
+    syncPlatineCreatorUi();
+    renderPlatine();
+  }
+  if (which === "friends") onFriendsScreenOpen();
+  if (which === "play") onPlayLobbyOpen();
+  if (which === "partyRoom") {
+    const party = getSavedActiveParty();
+    if (party) renderPartyRoomGrid(party);
+  }
+}
+
+function canOpenRoutedScreen(which) {
+  if (which === "onboarding") return true;
+  if (!isTutoUnlocked()) return false;
+  if (!isTutoComplete()) return which === "home" || which === "onboarding";
+  return ["home", "shop", "platine", "friends", "play", "partyRoom"].includes(which);
+}
+
+function openScreenFromHistory(which) {
+  if (!canOpenRoutedScreen(which)) return;
+  const lorusPanel = document.getElementById("lorus-panel");
+  if (lorusPanel && !lorusPanel.hidden) {
+    lorusPanel.classList.add("hidden");
+    lorusPanel.hidden = true;
+  }
+  closeProfilePanel();
+  activateScreen(which);
+  if (which === "home") {
+    updateHomeProfile();
+    ensureSocialPresenceLoop();
+    startPartyInviteLoop();
+  }
+  if (which === "friends") {
+    const panel = document.getElementById("friends-add-panel");
+    if (panel && !panel.hidden) {
+      panel.classList.add("hidden");
+      panel.hidden = true;
+    }
+  }
+  if (which === "partyRoom") {
+    void tryRejoinPartyRoom();
+    return;
+  }
+  runScreenEnterHook(which);
+}
+
+function showScreen(which, { updateRoute = true } = {}) {
+  activateScreen(which);
+  if (updateRoute && canOpenRoutedScreen(which)) {
+    pushScreenRoute(which, { replace: which === "onboarding" });
+  }
 }
 
 function showShopScreen() {
@@ -262,18 +409,58 @@ function showHomeFromFriends() {
     panel.classList.add("hidden");
     panel.hidden = true;
   }
+  onFriendsScreenClose();
   showScreen("home");
   tryLockLandscape();
 }
 
+function showPlayScreen() {
+  const lorusPanel = document.getElementById("lorus-panel");
+  if (lorusPanel && !lorusPanel.hidden) {
+    lorusPanel.classList.add("hidden");
+    lorusPanel.hidden = true;
+  }
+  closeProfilePanel();
+  showScreen("play");
+  tryLockLandscape();
+  onPlayLobbyOpen();
+}
+
+function showHomeFromPlay() {
+  showScreen("home");
+  tryLockLandscape();
+}
+
+function showPartyRoomScreen() {
+  closeProfilePanel();
+  showScreen("partyRoom");
+  tryLockLandscape();
+}
+
+function showHomeFromPartyRoom() {
+  dismissPartyRoomUi();
+  showScreen("home");
+  tryLockLandscape();
+  startPartyInviteLoop();
+  syncHubPartyRoomButton();
+}
+
+function openPlayFromHub() {
+  enterPlayLobbyWithTransition(showPlayScreen);
+}
+
 function updateHomeProfile() {
   updateHubProfileDisplay();
+  syncHubPlatineChip();
 }
 
 async function showHomeScreen() {
   updateHomeProfile();
   showScreen("home");
   tryLockLandscape();
+  ensureSocialPresenceLoop();
+  startPartyInviteLoop();
+  syncHubPartyRoomButton();
   await playStarterRevealIfNeeded();
 }
 
@@ -282,52 +469,19 @@ function showOnboardingScreen() {
 }
 
 async function tryLockLandscape() {
-  if (!screenOrientation?.lock) return;
+  const orientation = screen.orientation;
+  if (!orientation?.lock) return;
   try {
-    await screen.orientation.lock("landscape");
+    await orientation.lock("landscape");
   } catch {
     /* navigateurs / iOS souvent bloquent avant geste utilisateur */
   }
 }
 
-const STORAGE_LORUS = "guerre_lorus_chars";
-const PERSOS_CATALOG = "./images/persos/persos.json";
-
-let catalogPersos = [];
 let lorusClasseFilter = "all";
 
-function getExtraLorusCharacters() {
-  try {
-    const raw = localStorage.getItem(STORAGE_LORUS);
-    const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-
-function mergeLorusCharacters() {
-  const byKey = new Map();
-  for (const ch of catalogPersos) {
-    const key = ch.id || ch.src;
-    byKey.set(key, ch);
-  }
-  for (const ch of getExtraLorusCharacters()) {
-    const key = ch.id || ch.src;
-    byKey.set(key, ch);
-  }
-  return [...byKey.values()];
-}
-
-async function loadPersosCatalog() {
-  try {
-    const res = await fetch(PERSOS_CATALOG, { cache: "no-cache" });
-    if (!res.ok) return;
-    const data = await res.json();
-    catalogPersos = Array.isArray(data) ? data : [];
-  } catch {
-    catalogPersos = [];
-  }
+function catalogPersos() {
+  return getCatalogPersos();
 }
 
 function matchesLorusFilter(ch) {
@@ -362,20 +516,14 @@ function renderLorusGrid() {
 
   for (const ch of chars) {
     const lorusId = ch.id || ch.src;
-    const catalogIndex = catalogPersos.findIndex((p) => (p.id || p.src) === lorusId);
+    const catalogIndex = catalogPersos().findIndex((p) => (p.id || p.src) === lorusId);
     const unlocked = isLorusUnlocked(lorusId, catalogIndex);
 
     const li = document.createElement("li");
     li.className = "lorus-card";
     if (!unlocked) li.classList.add("lorus-card--locked");
-    li.tabIndex = unlocked ? 0 : -1;
     li.setAttribute("role", "button");
     const name = ch.name || "Personnage";
-    li.setAttribute(
-      "aria-label",
-      unlocked ? `Voir ${name}` : `${name} — verrouillé`
-    );
-    if (!unlocked) li.setAttribute("aria-disabled", "true");
 
     const thumbSrc = ch.pixelSrc || ch.src;
     const img = document.createElement("img");
@@ -391,61 +539,47 @@ function renderLorusGrid() {
     label.textContent = unlocked ? name : "???";
 
     if (ch.classe) li.dataset.classe = ch.classe;
-    const rarity = ch.rarity || (catalogIndex >= 0 ? catalogPersos[catalogIndex]?.rarity : null);
+    const rarity = ch.rarity || (catalogIndex >= 0 ? catalogPersos()[catalogIndex]?.rarity : null);
     const resolvedRarity = getLorusRarity({ rarity });
     if (rarity) li.dataset.lorusRarity = rarity;
 
+    const openDetail = () => {
+      if (isMegaAnimPlaying()) return;
+      openLorusDetail(ch, { unlocked });
+    };
+
+    li.tabIndex = 0;
+    li.removeAttribute("aria-disabled");
+    li.setAttribute(
+      "aria-label",
+      unlocked ? `Voir ${name}` : `Voir la fiche de ${name} — non débloqué`,
+    );
+
+    const parts = [img, label];
+    if (resolvedRarity) {
+      const badge = document.createElement("span");
+      badge.className = "lorus-card-rarity";
+      badge.dataset.lorusRarity = resolvedRarity;
+      badge.textContent = lorusRarityLabel({ rarity: resolvedRarity });
+      parts.splice(1, 0, badge);
+    }
     if (!unlocked) {
       const lock = document.createElement("span");
       lock.className = "lorus-card-lock";
       lock.setAttribute("aria-hidden", "true");
       lock.textContent = "🔒";
-      li.append(img, lock, label);
-    } else {
-      const parts = [img, label];
-      if (resolvedRarity) {
-        const badge = document.createElement("span");
-        badge.className = "lorus-card-rarity";
-        badge.dataset.lorusRarity = resolvedRarity;
-        badge.textContent = lorusRarityLabel({ rarity: resolvedRarity });
-        parts.splice(1, 0, badge);
-      }
-      const runReveal = async () => {
-        if (isMegaAnimPlaying()) return;
-        const hubFelt = document.querySelector(".hub-felt");
-        if (!hubFelt) return;
-
-        const sheet = lorusPanel.querySelector(".lorus-sheet");
-        applyLorusPanelTheme(lorusPanel, sheet, resolvedRarity);
-
-        const dwell =
-          resolvedRarity === "megalorus" ? 520 : resolvedRarity === "platinelorus" ? 420 : 380;
-        await new Promise((r) => setTimeout(r, dwell));
-
-        playMegaCharReveal({
-          id: ch.id,
-          classe: ch.classe,
-          name: ch.name,
-          hubFelt,
-          rarity: resolvedRarity,
-          onCloseLorus: () => {
-            clearLorusPanelTheme(lorusPanel, sheet);
-            closeLorusPanel();
-          },
-          fullSrc: ch.src,
-        });
-      };
-
-      li.addEventListener("click", runReveal);
-      li.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          runReveal();
-        }
-      });
-
-      li.append(...parts);
+      parts.splice(1, 0, lock);
     }
+
+    li.addEventListener("click", openDetail);
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openDetail();
+      }
+    });
+
+    li.append(...parts);
 
     lorusGrid.append(li);
   }
@@ -476,16 +610,26 @@ function showPseudoForm(show) {
   }
 }
 
-function startTuto({ justInstalled = false } = {}) {
+function startTuto({ justInstalled = false, newAccount = false } = {}) {
+  const addingAccount = newAccount || isNewAccountFlow();
   installBlock.classList.add("hidden");
   setHint(null);
   showInstallButton(false);
+  showContinueBrowserButton(false);
 
   const pseudo = getSavedPseudo();
   const step = Number(localStorage.getItem(STORAGE_TUTO_STEP) || "0");
 
   if (pseudo && step >= TUTO_STEP_PSEUDO_DONE) {
+    markNewAccountFlow(false);
+    pendingNewAccountPseudo = false;
     showHomeScreen();
+    return;
+  }
+
+  if (addingAccount) {
+    say(MSG.newAccountPseudo);
+    showPseudoForm(true);
     return;
   }
 
@@ -509,6 +653,7 @@ function showInstallRequiredUI() {
   showOnboardingScreen();
   installBlock.classList.remove("hidden");
   showPseudoForm(false);
+  showContinueBrowserButton(true);
 
   if (deferredPrompt) {
     say(MSG.canInstall);
@@ -521,7 +666,9 @@ function showInstallRequiredUI() {
   showInstallButton(false);
 
   if (isIos()) {
-    say(MSG.ios);
+    say(
+      `${MSG.ios}<br><br>Ou touche <strong>Continuer sans installer</strong> pour rester dans Safari.`
+    );
     setHint(null);
     return;
   }
@@ -534,28 +681,39 @@ function showInstallRequiredUI() {
   if (!isSecure) {
     say(MSG.noHttps);
     setHint(null);
+    showContinueBrowserButton(true);
     return;
   }
 
   if (!("serviceWorker" in navigator)) {
     say(MSG.noSw);
     setHint(null);
+    showContinueBrowserButton(true);
     return;
   }
 
   setHint(MSG.hintMenu);
+  showContinueBrowserButton(true);
   return true;
 }
 
 function refreshInstallUI(opts) {
-  if (!isTutoUnlocked()) {
+  if (!isTutoUnlocked() && !isNewAccountFlow()) {
     if (!lorusPanel.hidden) closeLorusPanel();
     showInstallRequiredUI();
     return;
   }
 
   if (isTutoComplete()) {
-    if (activeScreen === "shop" || activeScreen === "platine" || activeScreen === "friends") return;
+    if (
+      activeScreen === "shop" ||
+      activeScreen === "platine" ||
+      activeScreen === "friends" ||
+      activeScreen === "play" ||
+      activeScreen === "partyRoom"
+    ) {
+      return;
+    }
     if (activeScreen === "home") {
       updateHomeProfile();
       return;
@@ -565,7 +723,50 @@ function refreshInstallUI(opts) {
   }
 
   showOnboardingScreen();
-  startTuto(opts);
+  const newAccount = isNewAccountFlow();
+  pendingNewAccountPseudo = false;
+  startTuto({ ...opts, newAccount });
+}
+
+async function reloadGameStateAfterAccountChange() {
+  closeLorusPanel();
+  closeProfilePanel();
+  initCreatorModeFromStorage();
+  syncPlatineCreatorUi();
+  syncCreatorChestUi();
+  reloadHubRosterFromStorage();
+  updateHomeProfile();
+  refreshProfileUnlocks();
+  renderLorusGrid();
+  updateHubCurrencyDisplay();
+  refreshShopUi();
+  renderPlatine();
+  refreshProfileFriendCode();
+  if (activeScreen === "friends") onFriendsScreenOpen();
+
+  if (!isTutoComplete()) {
+    refreshInstallUI();
+    return;
+  }
+  if (activeScreen === "shop" || activeScreen === "platine" || activeScreen === "friends" || activeScreen === "partyRoom") {
+    return;
+  }
+  showScreen("home");
+  tryLockLandscape();
+  await playStarterRevealIfNeeded();
+}
+
+async function handleAccountChanged(opts = {}) {
+  if (opts.newAccount) {
+    pendingNewAccountPseudo = true;
+    markNewAccountFlow(true);
+  } else {
+    markNewAccountFlow(false);
+    pendingNewAccountPseudo = false;
+  }
+  const id = getActiveAccountId();
+  if (id) saveAccountSnapshot(id);
+  await reloadGameStateAfterAccountChange();
 }
 
 function enforceAppPresence() {
@@ -587,13 +788,17 @@ tutoPseudoForm.addEventListener("submit", (e) => {
 
   setSavedPseudo(raw);
   localStorage.setItem(STORAGE_TUTO_STEP, String(TUTO_STEP_PSEUDO_DONE));
+  syncActiveAccountPseudo();
+  markNewAccountFlow(false);
+  pendingNewAccountPseudo = false;
   showPseudoForm(false);
+  pulseSocialPresence();
   say(MSG.tutoPseudoOk(raw));
   setTimeout(() => showHomeScreen(), 1400);
 });
 
-document.getElementById("btn-jouer")?.addEventListener("click", () => {
-  tryLockLandscape();
+document.getElementById("btn-salle")?.addEventListener("click", () => {
+  void tryRejoinPartyRoom();
 });
 
 document.getElementById("btn-lorus")?.addEventListener("click", () => {
@@ -631,7 +836,7 @@ window.addEventListener("appinstalled", () => {
   refreshInstallUI({ justInstalled: true });
 });
 
-btnInstall.addEventListener("click", async () => {
+btnInstall?.addEventListener("click", async () => {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
   const { outcome } = await deferredPrompt.userChoice;
@@ -640,8 +845,19 @@ btnInstall.addEventListener("click", async () => {
   refreshInstallUI();
 });
 
+btnContinueBrowser?.addEventListener("click", () => {
+  void unlockLaunchAudio();
+  rememberBrowserContinue();
+  refreshInstallUI();
+});
+
+btnInstall?.addEventListener("pointerdown", () => {
+  void unlockLaunchAudio();
+}, { capture: true });
+
 async function syncInstalledState() {
-  if (isInstallRemembered() || isOnGuerreApp()) return;
+  if (isOnGuerreApp()) rememberInstalled();
+  if (isInstallRemembered()) return;
   if (!("getInstalledRelatedApps" in navigator)) return;
   try {
     const related = await navigator.getInstalledRelatedApps();
@@ -670,13 +886,17 @@ document.addEventListener("visibilitychange", () => {
 
 window.addEventListener("load", async () => {
   await runBootSync();
+  ensureAccountsMigrated();
   await loadPersosCatalog();
   await syncInstalledState();
   initCreatorModeFromStorage();
   if (isCreatorMode()) enterCreatorLobby();
+  else syncCreatorChestUi();
   refreshInstallUI();
   initAppUpdateUi();
   initProfileUi();
+  initHubRosterUi(openRosterSlotEquip);
+  initLorusDetailUi({ onAfterEquip: () => closeLorusPanel() });
   initHubCurrency();
   initHubKeys();
   initShopUi({
@@ -689,14 +909,46 @@ window.addEventListener("load", async () => {
     onLorusRefresh: () => renderLorusGrid(),
   });
   initFriendsUi();
+  initGameInviteBanner();
+  initAppRouter({
+    canShow: canOpenRoutedScreen,
+    onNavigate: (screen) => {
+      if (screen === activeScreen) return;
+      openScreenFromHistory(screen);
+    },
+  });
+  initPlayLobbyUi({
+    onLeave: () => {
+      leavePlayScreen();
+      showHomeFromPlay();
+    },
+  });
+  initPartyRoomUi({
+    showPartyRoom: showPartyRoomScreen,
+    onBack: showHomeFromPartyRoom,
+    onNotify: (text) => say(`<em>${text}</em>`),
+  });
+  initAccountsUi({ onAccountChange: handleAccountChanged });
   document.getElementById("btn-platine")?.addEventListener("click", showPlatineScreen);
   document.getElementById("friends-back")?.addEventListener("click", showHomeFromFriends);
   document.getElementById("platine-back")?.addEventListener("click", showHomeFromPlatine);
   syncPlatineCreatorUi();
+  syncHubPlatineChip();
   initCreatorCodeUi({
     onEnter: enterCreatorLobby,
     onExit: exitCreatorLobby,
     onReset: handleCreatorReset,
   });
+  initCreatorChestUi();
   setInterval(enforceAppPresence, APP_WATCH_MS);
+  if (isTutoComplete()) {
+    startPartyInviteLoop();
+    const rejoined = await tryRejoinPartyRoom();
+    if (!rejoined) {
+      applyInitialRoute({
+        canShow: canOpenRoutedScreen,
+        onNavigate: openScreenFromHistory,
+      });
+    }
+  }
 });

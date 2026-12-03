@@ -1,5 +1,6 @@
 /** Plateau : colonnes attaquant (6) / défenseur (3). */
 
+export const STORAGE_ROSTER = "guerre_hub_roster";
 const HUB_SLOT_COUNTS = { attaquant: 6, defenseur: 3 };
 
 const hubRoster = {
@@ -7,12 +8,53 @@ const hubRoster = {
   defenseur: Array(HUB_SLOT_COUNTS.defenseur).fill(null),
 };
 
+let slotClickHandler = null;
+
 function hubSlotCount(col) {
   return HUB_SLOT_COUNTS[col] ?? 3;
 }
 
-function hubColumnForClasse(classe) {
+export function hubColumnForClasse(classe) {
   return classe === "defenseur" ? "defenseur" : "attaquant";
+}
+
+function normalizeEntry(entry) {
+  if (!entry?.src) return null;
+  return {
+    id: entry.id || entry.src,
+    src: entry.src,
+    name: entry.name || "",
+    classe: entry.classe,
+  };
+}
+
+function loadRosterFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_ROSTER);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data?.attaquant || !data?.defenseur) return;
+    if (data.attaquant.length !== HUB_SLOT_COUNTS.attaquant) return;
+    if (data.defenseur.length !== HUB_SLOT_COUNTS.defenseur) return;
+    hubRoster.attaquant = data.attaquant.map(normalizeEntry);
+    hubRoster.defenseur = data.defenseur.map(normalizeEntry);
+  } catch {
+    /* ignore */
+  }
+}
+
+function saveRosterToStorage() {
+  try {
+    localStorage.setItem(
+      STORAGE_ROSTER,
+      JSON.stringify({
+        attaquant: hubRoster.attaquant,
+        defenseur: hubRoster.defenseur,
+      })
+    );
+  } catch {
+    /* ignore */
+  }
 }
 
 function removeHubCharacterFromRoster(id) {
@@ -31,13 +73,20 @@ function nextHubSlotIndex(col) {
   return empty >= 0 ? empty : n - 1;
 }
 
-function renderHubSlot(col, index) {
-  const el = document.querySelector(`.hub-slot[data-col="${col}"][data-slot="${index}"]`);
+function paintSlot(el, entry, { clickable = false } = {}) {
   if (!el) return;
-  const entry = hubRoster[col][index];
   el.classList.toggle("hub-slot--filled", Boolean(entry));
+  el.classList.toggle("hub-slot--pickable", clickable);
   el.replaceChildren();
-  if (!entry) return;
+  if (!entry) {
+    if (clickable) {
+      const hint = document.createElement("span");
+      hint.className = "hub-slot-empty-hint";
+      hint.textContent = "+";
+      el.append(hint);
+    }
+    return;
+  }
 
   const img = document.createElement("img");
   img.className = "hub-slot-char";
@@ -54,7 +103,14 @@ function renderHubSlot(col, index) {
   el.append(img, label);
 }
 
-function renderHubRoster() {
+function renderHubSlot(col, index) {
+  const el = document.querySelector(
+    `.hub-slot[data-roster="hub"][data-col="${col}"][data-slot="${index}"]`
+  );
+  paintSlot(el, hubRoster[col][index], { clickable: Boolean(slotClickHandler) });
+}
+
+export function renderHubRoster() {
   for (const col of ["attaquant", "defenseur"]) {
     for (let i = 0; i < hubSlotCount(col); i++) renderHubSlot(col, i);
   }
@@ -64,9 +120,24 @@ function renderHubRoster() {
   title?.classList.toggle("hub-title--behind", hasAny);
 }
 
+export function renderPartyRosterBoard(onSlotClick) {
+  for (const col of ["attaquant", "defenseur"]) {
+    for (let i = 0; i < hubSlotCount(col); i++) {
+      const el = document.querySelector(
+        `.hub-slot[data-roster="party"][data-col="${col}"][data-slot="${i}"]`
+      );
+      paintSlot(el, hubRoster[col][i], { clickable: true });
+      if (el && onSlotClick) {
+        el.onclick = () => onSlotClick(col, i);
+      }
+    }
+  }
+}
+
 export function clearHubCharacter() {
   hubRoster.attaquant.fill(null);
   hubRoster.defenseur.fill(null);
+  saveRosterToStorage();
   renderHubRoster();
 }
 
@@ -75,6 +146,68 @@ export function placeHubCharacter({ id, classe, src, name }) {
   const col = hubColumnForClasse(classe);
   removeHubCharacterFromRoster(id);
   const slot = nextHubSlotIndex(col);
-  hubRoster[col][slot] = { id: id || src, src, name: name || "" };
+  hubRoster[col][slot] = { id: id || src, src, name: name || "", classe };
+  saveRosterToStorage();
   renderHubRoster();
 }
+
+export function equipRosterSlot(col, index, { id, classe, src, name }) {
+  if (!src || index < 0 || index >= hubSlotCount(col)) return;
+  removeHubCharacterFromRoster(id);
+  hubRoster[col][index] = {
+    id: id || src,
+    src,
+    name: name || "",
+    classe: classe || col,
+  };
+  saveRosterToStorage();
+}
+
+export function clearRosterSlot(col, index) {
+  if (index < 0 || index >= hubSlotCount(col)) return;
+  hubRoster[col][index] = null;
+  saveRosterToStorage();
+}
+
+export function getRosterCounts() {
+  return {
+    attaquant: hubRoster.attaquant.filter(Boolean).length,
+    defenseur: hubRoster.defenseur.filter(Boolean).length,
+  };
+}
+
+export function getRosterSnapshot() {
+  return {
+    attaquant: hubRoster.attaquant.map((e) => (e ? { ...e } : null)),
+    defenseur: hubRoster.defenseur.map((e) => (e ? { ...e } : null)),
+  };
+}
+
+export function initHubRosterUi(onSlotClick) {
+  slotClickHandler = onSlotClick;
+  document.querySelectorAll('.hub-slot[data-roster="hub"]').forEach((el) => {
+    const col = el.dataset.col;
+    const index = Number(el.dataset.slot);
+    if (!col || Number.isNaN(index)) return;
+    el.classList.add("hub-slot--pickable");
+    el.setAttribute("role", "button");
+    el.tabIndex = 0;
+    el.addEventListener("click", () => onSlotClick?.(col, index));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onSlotClick?.(col, index);
+      }
+    });
+  });
+  renderHubRoster();
+}
+
+export function reloadHubRosterFromStorage() {
+  hubRoster.attaquant.fill(null);
+  hubRoster.defenseur.fill(null);
+  loadRosterFromStorage();
+  renderHubRoster();
+}
+
+reloadHubRosterFromStorage();

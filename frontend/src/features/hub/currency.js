@@ -53,3 +53,13 @@ export function initHubCurrency() {
   }
   updateHubCurrencyDisplay();
 }
+
+/** Icône pièce dorée (hub, magasin, Platine, etc.). */
+export function createCurrencyIconEl({ small = false, extraClass = "" } = {}) {
+  const span = document.createElement("span");
+  span.className = ["hub-currency-icon", small ? "hub-currency-icon--sm" : "", extraClass]
+    .filter(Boolean)
+    .join(" ");
+  span.setAttribute("aria-hidden", "true");
+  return span;
+}

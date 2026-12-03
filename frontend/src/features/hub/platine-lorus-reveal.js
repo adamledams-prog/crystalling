@@ -88,6 +88,7 @@ function ensureRoot() {
   sparks = new LorusSparkBurst(canvas);
 
   rootEl._hero = hero;
+  rootEl._badge = badge;
   rootEl._name = name;
   rootEl._classe = classe;
   rootEl._flash = flash;
@@ -119,7 +120,13 @@ export function isPlatineLorusRevealPlaying() {
 }
 
 /** Révélation Platine Lorus (route étoiles, Herminy…) — argent/étoiles, pas le néon Épique. */
-export async function playPlatineLorusReveal({ name: charName, src, pixelSrc, classe: charClasse }) {
+export async function playPlatineLorusReveal({
+  name: charName,
+  src,
+  pixelSrc,
+  classe: charClasse,
+  rarity,
+}) {
   if (playing) return;
   playing = true;
 
@@ -139,6 +146,9 @@ export async function playPlatineLorusReveal({ name: charName, src, pixelSrc, cl
     root._name.textContent = charName || "Lorus";
     root._classe.textContent =
       charClasse === "defenseur" ? "Défenseur" : charClasse === "attaquant" ? "Attaquant" : "";
+    if (root._badge) {
+      root._badge.textContent = rarity === "platine" ? "PLATINE" : "PLATINE LORUS";
+    }
 
     root.hidden = false;
     document.body.classList.add("platine-lorus-reveal-open");

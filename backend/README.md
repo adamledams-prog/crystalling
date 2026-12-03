@@ -1,11 +1,19 @@
 # Backend Guerre
 
-Réservé aux futures fonctionnalités en ligne (API REST + WebSocket).
+Salon **Jouer** : présence et demandes entre codes amis (mémoire, un processus).
 
-Pour l’instant le jeu fonctionne entièrement dans le **frontend** (PWA).
+```bash
+npm run dev
+```
 
-Quand tu brancheras l’API :
+API sur `http://localhost:3000`. En dev, Vite proxy `/api` vers ce port.
 
-1. Implémenter les routes dans `src/server.js` (ou `src/routes/`).
-2. Exposer `VITE_API_URL` côté frontend pour les `fetch`.
-3. Auth / CORS selon l’hébergement (Cursor Origin, VPS, etc.).
+**Téléphone (même Wi‑Fi)** : lance ce serveur sur le PC, puis `frontend/.env.local` :
+
+```
+VITE_LOBBY_API=http://192.168.x.x:3000
+```
+
+Redémarre `npm run dev` du frontend.
+
+Endpoints principaux : `POST /api/lobby/pulse`, `GET /api/lobby/players`, `POST /api/lobby/request`, `GET /api/lobby/inbox`, `POST /api/lobby/respond`.

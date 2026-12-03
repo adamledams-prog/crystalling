@@ -1,4 +1,4 @@
-const CACHE = "guerre-v54";
+const CACHE = "guerre-v60";
 
 const ASSETS = [
   "./",
@@ -7,6 +7,9 @@ const ASSETS = [
   "./manifest.json",
   "./version.json",
   "./images/load-screen.jpg",
+  "./images/load-screen-b.jpg",
+  "./images/load-screen-c.jpg",
+  "./images/play-lobby-bg.jpg",
   "./images/hub-battle-bg.png",
   "./images/shop-bg.png",
   "./images/tour-roi.png",
