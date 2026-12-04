@@ -117,11 +117,13 @@ export function showServerMaintenance(state) {
 }
 
 const WARM_PATCH_URLS = [
+  "./",
   "./index.html",
-  "./src/main.js",
   "./version.json",
+  "./sw.js",
   "./images/persos/persos.json",
   "./data/skins.json",
+  "./data/platine.json",
 ];
 
 async function downloadPatchAssets(onProgress) {

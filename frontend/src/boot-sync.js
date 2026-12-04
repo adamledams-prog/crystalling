@@ -4,7 +4,11 @@ import {
   showServerMaintenance,
   initMaintenanceUi,
 } from "./app-maintenance.js";
-import { fetchAppVersion, storeClientVersion } from "./app-update.js";
+import {
+  fetchAppVersion,
+  registerAndCheckSw,
+  storeClientVersion,
+} from "./app-update.js";
 import { queueLaunchFanfareAfterBoot } from "./audio/launch-fanfare.js";
 import { applyLoadScreenVariant } from "./load-screen-pick.js";
 
@@ -61,6 +65,8 @@ export async function runBootSync() {
     await runDeploymentMaintenance({ remote: early.remote });
     return;
   }
+
+  await registerAndCheckSw();
 
   const t0 = performance.now();
   let rafId = 0;

@@ -67,10 +67,12 @@ const ASSETS = [
 ];
 
 const NETWORK_FIRST_RE =
-  /(index\.html|src\/main\.js|\/assets\/.*\.(js|css)|sw\.js|version\.json|persos\.json|battle-cards\.json|reward-road\.json)(\?|$)/i;
+  /(index\.html|src\/main\.js|\/assets\/.*\.(js|css)|sw\.js|version\.json|persos\.json|battle-cards\.json|reward-road\.json|skins\.json|platine\.json)(\?|$)/i;
 
-function wantsNetworkFirst(url) {
+function wantsNetworkFirst(url, request) {
+  if (request?.mode === "navigate") return true;
   const path = new URL(url, self.location.href).pathname;
+  if (path === "/" || path === "") return true;
   return NETWORK_FIRST_RE.test(path);
 }
 
@@ -106,7 +108,11 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.allSettled(ASSETS.map((url) => cache.add(url))),
+    ),
+  );
   self.skipWaiting();
 });
 
@@ -123,7 +129,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = event.request.url;
 
-  if (wantsNetworkFirst(url)) {
+  if (wantsNetworkFirst(url, event.request)) {
     event.respondWith(networkFirst(event.request));
     return;
   }
