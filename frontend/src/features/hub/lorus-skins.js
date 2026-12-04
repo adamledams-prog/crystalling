@@ -1,6 +1,5 @@
-import { isCreatorMode } from "./creator-mode.js";
-
 export const STORAGE_EQUIPPED_SKINS = "guerre_lorus_equipped_skins";
+export const STORAGE_UNLOCKED_SKINS = "guerre_unlocked_skins";
 const SKINS_URL = "./data/skins.json";
 
 /** @type {object[]} */
@@ -47,6 +46,45 @@ export function getSkinById(skinId) {
   return skinsCatalog.find((s) => s.id === skinId) || null;
 }
 
+function readUnlockedSkinIds() {
+  try {
+    const raw = localStorage.getItem(STORAGE_UNLOCKED_SKINS);
+    const data = raw ? JSON.parse(raw) : [];
+    return Array.isArray(data) ? data.filter((id) => typeof id === "string" && id) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUnlockedSkinIds(ids) {
+  const unique = [...new Set(ids.filter((id) => typeof id === "string" && id))];
+  localStorage.setItem(STORAGE_UNLOCKED_SKINS, JSON.stringify(unique));
+}
+
+/** Skins offrables en code cadeau (catalogue complet sauf flag explicite). */
+export function getGiftableSkins() {
+  return skinsCatalog.filter((s) => s && s.id && s.giftable !== false);
+}
+
+export function isSkinUnlocked(skinId) {
+  if (!skinId) return false;
+  return readUnlockedSkinIds().includes(skinId);
+}
+
+export function unlockSkin(skinId) {
+  const skin = getSkinById(skinId);
+  if (!skin?.id) return false;
+  const ids = readUnlockedSkinIds();
+  if (!ids.includes(skin.id)) {
+    ids.push(skin.id);
+    writeUnlockedSkinIds(ids);
+    window.dispatchEvent(
+      new CustomEvent("guerre-lorus-skin-change", { detail: { characterId: skin.characterId, skinId: skin.id } }),
+    );
+  }
+  return true;
+}
+
 export function getEquippedSkinId(characterId) {
   if (!characterId) return "";
   const map = readEquippedMap();
@@ -59,6 +97,7 @@ export function setEquippedSkin(characterId, skinId) {
   if (!characterId) return;
   const map = readEquippedMap();
   const next = typeof skinId === "string" && skinId ? skinId : "";
+  if (next && !isSkinUnlocked(next)) return;
   if (next) map[characterId] = next;
   else delete map[characterId];
   writeEquippedMap(map);
@@ -71,7 +110,7 @@ export function resolveLorusDisplaySrc(ch) {
   const skinId = getEquippedSkinId(characterId);
   if (skinId) {
     const skin = getSkinById(skinId);
-    if (skin) return skin.src || skin.pixelSrc || "";
+    if (skin && isSkinUnlocked(skin.id)) return skin.src || skin.pixelSrc || "";
     setEquippedSkin(characterId, null);
   }
   return ch.src || ch.pixelSrc || "";
@@ -79,7 +118,7 @@ export function resolveLorusDisplaySrc(ch) {
 
 export function getEquippedSkinForCharacter(characterId) {
   const skinId = getEquippedSkinId(characterId);
-  return skinId ? getSkinById(skinId) : null;
+  return skinId && isSkinUnlocked(skinId) ? getSkinById(skinId) : null;
 }
 
 export function skinUsesCutout(skin) {
@@ -94,5 +133,11 @@ export function applySkinCutoutClass(img, characterOrId) {
 }
 
 export function canChangeLorusSkins() {
-  return isCreatorMode();
+  return false;
+}
+
+export function resetSkinsProgress() {
+  localStorage.removeItem(STORAGE_UNLOCKED_SKINS);
+  localStorage.removeItem(STORAGE_EQUIPPED_SKINS);
+  window.dispatchEvent(new CustomEvent("guerre-lorus-skin-change"));
 }

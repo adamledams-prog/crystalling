@@ -302,6 +302,32 @@
   border-color: rgba(232, 197, 71, 0.55);
 }
 
+.profile-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem 0.85rem;
+  border-top: 1px solid rgba(143, 184, 171, 0.22);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.profile-footer-info {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-footer-info-btn {
+  position: static;
+}
+
+.hub-account-info-pop--profile {
+  top: auto;
+  bottom: calc(100% + 0.4rem);
+  left: auto;
+  right: 0;
+}
+
 .profile-save {
   padding: 0.6rem 1.65rem;
   font: inherit;

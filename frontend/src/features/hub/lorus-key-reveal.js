@@ -201,7 +201,14 @@ function teardownLorusKeyReveal(root) {
   playing = false;
 }
 
-export async function playLorusKeyReveal({ name: charName, src, pixelSrc, classe: charClasse }) {
+export async function playLorusKeyReveal({
+  name: charName,
+  src,
+  pixelSrc,
+  classe: charClasse,
+  badge: badgeText = "LORUS DÉBLOQUÉ",
+  subtitle,
+}) {
   if (playing) return;
   playing = true;
 
@@ -220,7 +227,14 @@ export async function playLorusKeyReveal({ name: charName, src, pixelSrc, classe
     }
     root._name.textContent = charName || "Lorus";
     root._classe.textContent =
-      charClasse === "defenseur" ? "Défenseur" : charClasse === "attaquant" ? "Attaquant" : "";
+      subtitle ??
+      (charClasse === "defenseur" ? "Défenseur" : charClasse === "attaquant" ? "Attaquant" : "");
+    const badge = root.querySelector(".lorus-key-reveal__badge");
+    if (badge) badge.textContent = badgeText;
+    root.setAttribute(
+      "aria-label",
+      badgeText === "SKIN DÉBLOQUÉ" ? "Nouveau skin débloqué" : "Nouveau Lorus débloqué",
+    );
 
     root.hidden = false;
     document.body.classList.add("lorus-key-reveal-open");

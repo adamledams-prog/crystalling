@@ -5,6 +5,7 @@ import {
   ensureSkinsCatalog,
   getEquippedSkinId,
   getSkinsCatalog,
+  isSkinUnlocked,
   setEquippedSkin,
 } from "./lorus-skins.js";
 
@@ -18,6 +19,10 @@ function applySkinAnimStage(stage, skin) {
     "skins-detail-stage--shadow",
     "skins-detail-stage--look",
     "skins-detail-stage--mecha",
+    "skins-detail-stage--thunder",
+    "skins-detail-stage--astral",
+    "skins-detail-stage--demon",
+    "skins-detail-stage--angel",
   );
   const map = {
     reading: "skins-detail-stage--reading",
@@ -26,6 +31,10 @@ function applySkinAnimStage(stage, skin) {
     shadow: "skins-detail-stage--shadow",
     look: "skins-detail-stage--look",
     mecha: "skins-detail-stage--mecha",
+    thunder: "skins-detail-stage--thunder",
+    astral: "skins-detail-stage--astral",
+    demon: "skins-detail-stage--demon",
+    angel: "skins-detail-stage--angel",
   };
   const cls = map[skin.animation];
   if (cls) stage.classList.add(cls);
@@ -41,6 +50,10 @@ function applySkinAnimImg(img, skin) {
     "skins-detail-img--shadow",
     "skins-detail-img--look",
     "skins-detail-img--mecha",
+    "skins-detail-img--thunder",
+    "skins-detail-img--astral",
+    "skins-detail-img--demon",
+    "skins-detail-img--angel",
   );
   if (skin.animation) img.classList.add(`skins-detail-img--${skin.animation}`);
   if (skin.cutout) img.classList.add("lorus-skin-cutout");
@@ -77,7 +90,6 @@ function setPanelOpen(open) {
 }
 
 export async function openSkinsPanel() {
-  if (!isCreatorMode()) return;
   await ensureSkinsCatalog({ reload: true });
   setPanelOpen(true);
 }
@@ -114,12 +126,14 @@ function renderSkinsGrid() {
     li.style.setProperty("--skin-i", String(index));
 
     const equipped = getEquippedSkinId(skin.characterId) === skin.id;
+    const unlocked = isSkinUnlocked(skin.id);
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "skins-card__btn";
     if (skin.accent) btn.dataset.skinAccent = skin.accent;
     if (equipped) btn.classList.add("skins-card__btn--equipped");
+    if (!unlocked) btn.classList.add("skins-card__btn--locked");
 
     const frame = document.createElement("div");
     frame.className = "skins-card__frame";
@@ -133,10 +147,10 @@ function renderSkinsGrid() {
     thumb.draggable = false;
     if (skin.cutout) thumb.classList.add("lorus-skin-cutout");
 
-    if (equipped) {
+    if (equipped || !unlocked) {
       const mark = document.createElement("span");
       mark.className = "skins-card__equipped";
-      mark.textContent = "✓";
+      mark.textContent = equipped ? "✓" : "🔒";
       frame.append(thumb, mark);
     } else {
       frame.append(thumb);
@@ -153,7 +167,12 @@ function renderSkinsGrid() {
     title.className = "skins-card__title";
     title.textContent = skin.name || "Skin";
 
-    body.append(who, title);
+    const rarity = skin.rarity === "secret" ? "secret" : "legendary";
+    const rarityEl = document.createElement("span");
+    rarityEl.className = `skins-card__rarity skins-card__rarity--${rarity}`;
+    rarityEl.textContent = rarity === "secret" ? "Secret" : "Légendaire";
+
+    body.append(who, title, rarityEl);
     btn.append(frame, body);
     btn.setAttribute("aria-label", `${characterLabel(skin.characterId)} — ${skin.name || "Skin"}`);
     btn.addEventListener("click", () => showSkinDetail(skin));
@@ -196,14 +215,24 @@ function showSkinDetail(skin) {
   img.draggable = false;
   hero.append(img);
 
-  if (nameEl) nameEl.textContent = `${characterLabel(skin.characterId)} · ${skin.name || "Skin"}`;
+  if (nameEl) {
+    const rarityLabel = skin.rarity === "secret" ? "Secret" : "Légendaire";
+    nameEl.textContent = `${characterLabel(skin.characterId)} · ${skin.name || "Skin"} · ${rarityLabel}`;
+  }
 
   const equipped = getEquippedSkinId(skin.characterId) === skin.id;
+  const unlocked = isSkinUnlocked(skin.id);
   if (equipBtn) {
     equipBtn.hidden = false;
-    equipBtn.classList.toggle("skins-detail-equip--on", equipped);
-    equipBtn.textContent = equipped ? "Équipé" : "Équiper";
+    equipBtn.classList.toggle("skins-detail-equip--on", equipped || !unlocked);
+    equipBtn.textContent = unlocked
+      ? equipped
+        ? "Équipé"
+        : "Équiper"
+      : "Disponible au magasin";
+    equipBtn.disabled = !unlocked;
     equipBtn.onclick = () => {
+      if (!unlocked) return;
       if (equipped) {
         setEquippedSkin(skin.characterId, null);
       } else {

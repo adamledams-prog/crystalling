@@ -14,6 +14,7 @@ import {
   getEquippedSkinId,
   getSkinById,
   getSkinsForCharacter,
+  isSkinUnlocked,
   resolveLorusDisplaySrc,
   setEquippedSkin,
   skinUsesCutout,
@@ -155,12 +156,20 @@ function paintDetailHero() {
     "lorus-skin-anim--shadow",
     "lorus-skin-anim--look",
     "lorus-skin-anim--mecha",
+    "lorus-skin-anim--thunder",
+    "lorus-skin-anim--astral",
+    "lorus-skin-anim--demon",
+    "lorus-skin-anim--angel",
   );
   if (skin?.animation === "reading") img.classList.add("lorus-skin-anim--reading");
   if (skin?.animation === "hacker") img.classList.add("lorus-skin-anim--hacker");
   if (skin?.animation === "shadow") img.classList.add("lorus-skin-anim--shadow");
   if (skin?.animation === "look") img.classList.add("lorus-skin-anim--look");
   if (skin?.animation === "mecha") img.classList.add("lorus-skin-anim--mecha");
+  if (skin?.animation === "thunder") img.classList.add("lorus-skin-anim--thunder");
+  if (skin?.animation === "astral") img.classList.add("lorus-skin-anim--astral");
+  if (skin?.animation === "demon") img.classList.add("lorus-skin-anim--demon");
+  if (skin?.animation === "angel") img.classList.add("lorus-skin-anim--angel");
   if (skin?.animation === "descend") {
     img.classList.remove("lorus-skin-anim--descend");
     void img.offsetWidth;
@@ -177,7 +186,10 @@ function renderSkinChoices() {
   choices.replaceChildren();
   const characterId = currentChar.id || currentChar.src;
   const skins = getSkinsForCharacter(characterId);
-  const canChange = canChangeLorusSkins() && currentUnlocked && skins.length > 0;
+  const unlockedSkins = skins.filter((s) => isSkinUnlocked(s.id));
+  const creatorAll = canChangeLorusSkins();
+  const canChange =
+    currentUnlocked && (creatorAll ? skins.length > 0 : unlockedSkins.length > 0);
 
   wrap.classList.toggle("hidden", !canChange);
   wrap.hidden = !canChange;
@@ -216,7 +228,8 @@ function renderSkinChoices() {
   };
 
   addChoice("Normal", "", currentChar.pixelSrc || currentChar.src || "");
-  for (const skin of skins) {
+  const list = creatorAll ? skins : unlockedSkins;
+  for (const skin of list) {
     addChoice(skin.name || "Skin", skin.id, skin.pixelSrc || skin.src || "");
   }
 }

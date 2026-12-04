@@ -142,7 +142,7 @@ body.lorus-detail-open {
 .lorus-detail-hero.lorus-skin-anim--descend {
   opacity: 0;
   transform: translateY(-120%);
-  animation: skin-descend-drop 0.75s cubic-bezier(0.22, 1.05, 0.36, 1) 2s forwards;
+  animation: skin-descend-drop 0.75s cubic-bezier(0.22, 1.05, 0.36, 1) 1s forwards;
 }
 
 .lorus-detail-hero.lorus-skin-anim--shadow {
@@ -157,6 +157,35 @@ body.lorus-detail-open {
 .lorus-detail-hero.lorus-skin-anim--mecha {
   animation: skin-mecha-servo 2.2s ease-in-out infinite;
   filter: drop-shadow(0 0 12px rgba(255, 130, 48, 0.45));
+}
+
+.lorus-detail-hero.lorus-skin-anim--thunder {
+  animation: skin-thunder-strike 3.2s ease-in-out infinite;
+  transform-origin: 50% 85%;
+  filter: drop-shadow(0 0 14px rgba(70, 205, 255, 0.6));
+}
+
+.lorus-detail-hero.lorus-skin-anim--astral {
+  animation: skin-astral-float 3.8s ease-in-out infinite;
+  filter:
+    drop-shadow(0 0 12px rgba(85, 210, 255, 0.55))
+    drop-shadow(0 0 22px rgba(166, 90, 255, 0.35));
+}
+
+.lorus-detail-hero.lorus-skin-anim--demon {
+  animation: skin-demon-dominion 4s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  transform-origin: 50% 72%;
+  filter:
+    drop-shadow(0 0 13px rgba(255, 40, 35, 0.72))
+    drop-shadow(0 0 27px rgba(123, 24, 180, 0.42));
+}
+
+.lorus-detail-hero.lorus-skin-anim--angel {
+  animation: skin-angel-ascend 4.4s ease-in-out infinite;
+  transform-origin: 50% 70%;
+  filter:
+    drop-shadow(0 0 14px rgba(255, 220, 95, 0.78))
+    drop-shadow(0 0 28px rgba(91, 225, 255, 0.45));
 }
 
 .hub-slot-char.lorus-skin-cutout,

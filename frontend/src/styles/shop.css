@@ -130,6 +130,34 @@
   color: rgba(244, 240, 230, 0.82);
 }
 
+.shop-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.shop-tab {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 900;
+  text-align: left;
+  color: var(--cream);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.shop-tab--active {
+  color: #201125;
+  background: linear-gradient(180deg, #f0c8ff, #a960df);
+  border-color: rgba(238, 199, 255, 0.85);
+  box-shadow: 0 0 16px rgba(175, 82, 225, 0.3);
+}
+
 .shop-rotation {
   margin-top: auto;
   padding: 0.5rem 0.55rem;
@@ -257,6 +285,30 @@
   margin: 0.2rem 0 0;
   font-size: 0.68rem;
   color: rgba(244, 240, 230, 0.72);
+}
+
+.shop-offer-tag--legendary {
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #8fe6b0;
+}
+
+.shop-offer-tag--secret {
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #e5a8ff;
+  text-shadow: 0 0 9px rgba(196, 88, 255, 0.65);
+}
+
+.shop-offer[data-skin-rarity="legendary"] {
+  border-color: rgba(84, 210, 135, 0.42);
+}
+
+.shop-offer[data-skin-rarity="secret"] {
+  border-color: rgba(194, 93, 255, 0.6);
+  box-shadow:
+    0 7px 20px rgba(0, 0, 0, 0.35),
+    0 0 18px rgba(161, 67, 225, 0.18);
 }
 
 .shop-offer-tag--megalorus {

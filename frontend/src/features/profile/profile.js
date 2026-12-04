@@ -9,6 +9,7 @@ import {
   setEquippedCardId,
   pseudoInitial,
 } from "./profile-store.js";
+import { closeHubAccountInfo } from "../hub/hub-account-info.js";
 import {
   firstUnlockedBattleCardId,
   isBattleCardUnlocked,
@@ -655,6 +656,7 @@ export async function openProfilePanel() {
 
 export function closeProfilePanel() {
   panelOpen = false;
+  closeHubAccountInfo();
   els.panel?.classList.remove("profile-panel--open");
   els.panel?.classList.add("hidden");
   els.panel.hidden = true;

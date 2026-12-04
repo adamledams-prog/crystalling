@@ -16,10 +16,13 @@ async function giftFetch(path, init) {
   }
 }
 
-export async function apiCreateGift({ secret, type, amount }) {
+export async function apiCreateGift({ secret, type, amount, skinId }) {
+  const body = { secret, type };
+  if (type === "skin") body.skinId = skinId;
+  else body.amount = amount;
   return giftFetch("/api/gifts/create", {
     method: "POST",
-    body: JSON.stringify({ secret, type, amount }),
+    body: JSON.stringify(body),
   });
 }
 

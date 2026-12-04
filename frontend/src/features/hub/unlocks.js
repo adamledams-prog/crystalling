@@ -1,6 +1,7 @@
 import { hasFullUnlock } from "./creator-mode.js";
 import { resetDromaxProgress } from "./dromax.js";
 import { resetShopKeys } from "./shop-keys.js";
+import { resetSkinsProgress } from "./lorus-skins.js";
 
 const STORAGE_STARTER_REVEAL = "guerre_starter_reveal_done";
 
@@ -66,6 +67,7 @@ export function resetToStarterProgress() {
   localStorage.removeItem(STORAGE_STARTER_REVEAL);
   resetShopKeys();
   resetDromaxProgress();
+  resetSkinsProgress();
 }
 
 export function firstUnlockedBattleCardId(cards) {

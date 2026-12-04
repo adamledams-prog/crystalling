@@ -54,8 +54,8 @@ export function syncCreatorNavUi() {
   }
   const resetBtn = document.getElementById("btn-creator-reset");
   if (resetBtn) {
-    resetBtn.hidden = false;
-    resetBtn.classList.remove("hidden");
+    resetBtn.hidden = !on;
+    resetBtn.classList.toggle("hidden", !on);
   }
   const giftBtn = document.getElementById("btn-creator-gift");
   if (giftBtn) {

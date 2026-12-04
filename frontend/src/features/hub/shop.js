@@ -20,6 +20,7 @@ import {
   unlockLorus,
 } from "./unlocks.js";
 import { isLorusKeyRevealPlaying } from "./lorus-key-reveal.js";
+import { playSkinReveal } from "./skin-reveal.js";
 import { playMegaLorusReveal, isMegaLorusRevealPlaying } from "./mega-lorus-reveal.js";
 import { playCardKeyReveal, isCardKeyRevealPlaying } from "./card-key-reveal.js";
 import { closeLorusKeyPickerScene, openLorusKeyPickerScene } from "./lorus-key-picker-scene.js";
@@ -31,6 +32,12 @@ import {
   canPickWithLorusKey,
   getLorusRarity,
 } from "./lorus-rarity.js";
+import {
+  ensureSkinsCatalog,
+  getSkinsCatalog,
+  isSkinUnlocked,
+  unlockSkin,
+} from "./lorus-skins.js";
 
 const PERSOS_URL = "./images/persos/persos.json";
 const CARDS_URL = "./images/profile/battle-cards.json";
@@ -40,11 +47,13 @@ const PRICES = {
   lorusDirect: 1000,
   cardKey: 20,
   lorusKey: 1100,
+  skin: 400,
 };
 
 let catalogPersos = [];
 let battleCards = [];
 let shopTickTimer = null;
+let shopView = "offers";
 let onLorusUnlocked = () => {};
 let onProfileRefresh = () => {};
 
@@ -67,6 +76,7 @@ async function loadCatalogs() {
   const [persosRes, cardsRes] = await Promise.all([
     fetch(PERSOS_URL, { cache: "no-cache" }),
     fetch(CARDS_URL, { cache: "no-cache" }),
+    ensureSkinsCatalog({ reload: true }),
   ]);
   catalogPersos = persosRes.ok ? await persosRes.json() : [];
   battleCards = cardsRes.ok ? await cardsRes.json() : [];
@@ -95,6 +105,31 @@ function pickRotatingLorus(slot) {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled.slice(0, 2);
+}
+
+function getSkinShopOffers(slot) {
+  const shuffled = [...getSkinsCatalog()];
+  const rand = mulberry32(slot * 0x7f4a7c15 + 0x2a91);
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, 4).map((skin) => {
+    const rarity = skin.rarity === "secret" ? "secret" : "legendary";
+    return {
+      kind: "skin_direct",
+      id: `skin-${skin.id}-${slot}`,
+      skinId: skin.id,
+      characterName: skin.characterName,
+      name: skin.name || "Skin",
+      rarity,
+      rarityLabel: rarity === "secret" ? "Secret" : "Légendaire",
+      thumb: skin.pixelSrc || skin.src,
+      src: skin.src,
+      pixelSrc: skin.pixelSrc,
+      price: PRICES.skin,
+    };
+  });
 }
 
 export function getShopOffers(now = Date.now()) {
@@ -161,7 +196,9 @@ function renderShopOffers() {
   if (!grid) return;
 
   const now = Date.now();
-  const { offers, nextRefreshAt } = getShopOffers(now);
+  const shop = getShopOffers(now);
+  const offers = shopView === "skins" ? getSkinShopOffers(shop.slot) : shop.offers;
+  const { nextRefreshAt } = shop;
   const timerEl = document.getElementById("shop-rotation-timer");
   if (timerEl) timerEl.textContent = formatCountdown(nextRefreshAt - now);
 
@@ -170,7 +207,8 @@ function renderShopOffers() {
   if (!offers.length) {
     const empty = document.createElement("p");
     empty.className = "shop-empty";
-    empty.textContent = "Tous les Lorus sont déjà débloqués — reviens pour les clés !";
+    empty.textContent =
+      shopView === "skins" ? "Aucun skin disponible." : "Aucune offre disponible.";
     grid.append(empty);
     return;
   }
@@ -179,11 +217,12 @@ function renderShopOffers() {
     const card = document.createElement("article");
     card.className = "shop-offer";
     card.dataset.offerKind = offer.kind;
+    if (offer.rarity) card.dataset.skinRarity = offer.rarity;
 
     const head = document.createElement("div");
     head.className = "shop-offer-head";
 
-    if (offer.kind === "lorus_direct") {
+    if (offer.kind === "lorus_direct" || offer.kind === "skin_direct") {
       const img = document.createElement("img");
       img.className = "shop-offer-thumb";
       img.src = offer.thumb;
@@ -204,10 +243,18 @@ function renderShopOffers() {
     meta.className = "shop-offer-meta";
     const title = document.createElement("h3");
     title.className = "shop-offer-title";
-    title.textContent = offer.name;
+    title.textContent =
+      offer.kind === "skin_direct"
+        ? `${offer.characterName || "Lorus"} · ${offer.name}`
+        : offer.name;
     meta.append(title);
 
-    if (offer.classe) {
+    if (offer.rarityLabel) {
+      const tag = document.createElement("p");
+      tag.className = `shop-offer-tag shop-offer-tag--${offer.rarity}`;
+      tag.textContent = offer.rarityLabel;
+      meta.append(tag);
+    } else if (offer.classe) {
       const tag = document.createElement("p");
       tag.className = "shop-offer-tag";
       tag.textContent = offer.classe === "defenseur" ? "Défenseur" : "Attaquant";
@@ -231,8 +278,9 @@ function renderShopOffers() {
     btn.type = "button";
     btn.className = "shop-buy-btn";
     const canAfford = getCurrency() >= offer.price;
-    btn.textContent = canAfford ? "Acheter" : "Pas assez";
-    btn.disabled = !canAfford;
+    const alreadyOwned = offer.kind === "skin_direct" && isSkinUnlocked(offer.skinId);
+    btn.textContent = alreadyOwned ? "Possédé" : canAfford ? "Acheter" : "Pas assez";
+    btn.disabled = alreadyOwned || !canAfford;
     btn.addEventListener("click", () => purchaseOffer(offer));
     foot.append(btn);
 
@@ -249,6 +297,11 @@ async function purchaseOffer(offer) {
       renderShopOffers();
       return;
     }
+  }
+  if (offer.kind === "skin_direct" && isSkinUnlocked(offer.skinId)) {
+    setShopToast("Tu possèdes déjà ce skin.", { error: true });
+    renderShopOffers();
+    return;
   }
 
   if (!trySpendCurrency(offer.price)) {
@@ -276,6 +329,15 @@ async function purchaseOffer(offer) {
   } else if (offer.kind === "lorus_key") {
     addLorusKeys(1);
     setShopToast("Clé Lorus ajoutée — choisis ton personnage !");
+  } else if (offer.kind === "skin_direct") {
+    await playSkinReveal({
+      name: `${offer.characterName || "Lorus"} · ${offer.name}`,
+      src: offer.src,
+      pixelSrc: offer.pixelSrc,
+      rarity: offer.rarity,
+    });
+    unlockSkin(offer.skinId);
+    setShopToast(`${offer.name} est débloqué !`);
   }
 
   updateHubCurrencyDisplay();
@@ -586,6 +648,18 @@ function stopShopTicker() {
   shopTickTimer = null;
 }
 
+function setShopView(view) {
+  shopView = view === "skins" ? "skins" : "offers";
+  const skinsTab = document.getElementById("shop-tab-skins");
+  const offersTab = document.getElementById("shop-tab-offers");
+  const skinsOn = shopView === "skins";
+  skinsTab?.classList.toggle("shop-tab--active", skinsOn);
+  offersTab?.classList.toggle("shop-tab--active", !skinsOn);
+  skinsTab?.setAttribute("aria-selected", skinsOn ? "true" : "false");
+  offersTab?.setAttribute("aria-selected", skinsOn ? "false" : "true");
+  renderShopOffers();
+}
+
 export function refreshShopUi() {
   updateHubCurrencyDisplay();
   renderShopOffers();
@@ -599,11 +673,19 @@ export function initShopUi({ openShop, closeShop, onLorusRefresh, onProfileUnloc
   document.getElementById("btn-magasin")?.addEventListener("click", async () => {
     await loadCatalogs();
     openShop?.();
+    setShopView("offers");
     refreshShopUi();
   });
 
   document.getElementById("shop-back")?.addEventListener("click", () => {
     closeShop?.();
+  });
+
+  document.getElementById("shop-tab-skins")?.addEventListener("click", () => {
+    setShopView("skins");
+  });
+  document.getElementById("shop-tab-offers")?.addEventListener("click", () => {
+    setShopView("offers");
   });
 
   document.getElementById("hub-key-card")?.addEventListener("click", async () => {

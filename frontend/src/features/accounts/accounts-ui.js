@@ -5,6 +5,7 @@ import {
   listAccountMeta,
   switchAccount,
 } from "./account-store.js";
+import { closeHubAccountInfo } from "../hub/hub-account-info.js";
 import { closeProfilePanel } from "../profile/profile.js";
 
 let panelOpen = false;
@@ -25,7 +26,12 @@ function closeAccountsPanel() {
   panelOpen = false;
   panel.classList.add("hidden");
   panel.hidden = true;
-  document.getElementById("btn-accounts")?.focus();
+  const profilePanel = document.getElementById("profile-panel");
+  if (profilePanel && !profilePanel.hidden) {
+    document.getElementById("btn-accounts")?.focus();
+  } else {
+    document.getElementById("hub-profile")?.focus();
+  }
 }
 
 function openAccountsPanel() {
@@ -96,6 +102,7 @@ export function initAccountsUi({ onAccountChange: onChange } = {}) {
   onAccountChange = onChange ?? (() => {});
 
   document.getElementById("btn-accounts")?.addEventListener("click", () => {
+    closeHubAccountInfo();
     closeProfilePanel();
     openAccountsPanel();
   });

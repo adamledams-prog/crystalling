@@ -253,18 +253,8 @@
           </button>
         </div>
 
-        <button
-          type="button"
-          class="hub-update"
-          id="btn-check-update"
-          aria-label="Vérifier les mises à jour"
-          title="Mettre à jour l'app"
-        >
-          ↻
-        </button>
-
         <div class="hub-top-left">
-          <div class="hub-top-strip" aria-label="Profil et Platine">
+          <div class="hub-top-strip" aria-label="Profil et raccourcis">
             <div class="hub-profile-shell" id="hub-profile-zone">
               <button type="button" class="hub-profile" id="hub-profile" aria-label="Profil">
                 <span class="hub-profile-card" id="hub-profile-card" aria-hidden="true"></span>
@@ -288,121 +278,159 @@
           </div>
         </div>
 
-        <p id="hub-creator-badge" class="hub-creator-badge hidden" hidden aria-live="polite">
-          Mode créateur — pièces illimitées
-        </p>
-
-        <div class="hub-currency" id="hub-currency" aria-label="Monnaie">
-          <span class="hub-currency-icon" aria-hidden="true"></span>
-          <span class="hub-currency-amount" id="hub-currency-amount">0</span>
-        </div>
-
-        <nav class="hub-nav" aria-label="Navigation du hub">
-          <div class="hub-nav-group hub-nav-group--left">
-            <div class="hub-nav-col hub-nav-col--code">
-              <div class="hub-keys hub-keys--nav" aria-label="Clés du magasin">
-                <button
-                  type="button"
-                  class="hub-key hub-key--card"
-                  id="hub-key-card"
-                  aria-label="Clés carte de combat"
-                  title="Utiliser une clé pour choisir une carte"
-                >
-                  <span class="hub-key-glyph hub-key-glyph--card" aria-hidden="true">🃏</span>
-                  <span class="hub-key-count" id="hub-key-card-count">0</span>
-                </button>
-                <button
-                  type="button"
-                  class="hub-key hub-key--lorus"
-                  id="hub-key-lorus"
-                  aria-label="Clés Lorus"
-                  title="Utiliser une clé pour choisir un personnage"
-                >
-                  <span class="hub-key-glyph" aria-hidden="true">🗝</span>
-                  <span class="hub-key-count" id="hub-key-lorus-count">0</span>
-                </button>
-              </div>
+        <div class="hub-menu" id="hub-menu">
+          <button
+            type="button"
+            class="hub-menu-toggle"
+            id="btn-hub-menu"
+            aria-label="Ouvrir le menu"
+            aria-expanded="false"
+            aria-controls="hub-menu-panel"
+          >
+            <span class="hub-menu-bar" aria-hidden="true"></span>
+            <span class="hub-menu-bar" aria-hidden="true"></span>
+            <span class="hub-menu-bar" aria-hidden="true"></span>
+          </button>
+          <div
+            id="hub-menu-backdrop"
+            class="hub-menu-backdrop hidden"
+            hidden
+            aria-hidden="true"
+          ></div>
+          <nav
+            id="hub-menu-panel"
+            class="hub-menu-panel hidden"
+            hidden
+            aria-label="Menu du hub"
+          >
+            <p class="hub-menu-panel__title">Menu</p>
+            <div class="hub-keys hub-keys--menu" aria-label="Clés du magasin">
               <button
                 type="button"
-                class="hub-nav-btn hub-nav-btn--dromax"
-                id="btn-dromax"
-                aria-haspopup="dialog"
-                aria-controls="dromax-panel"
+                class="hub-key hub-key--card"
+                id="hub-key-card"
+                aria-label="Clés carte de combat"
+                title="Utiliser une clé pour choisir une carte"
               >
-                Dromax
-                <span class="hub-nav-btn--dromax-meta" id="btn-dromax-meta" aria-hidden="true">0</span>
+                <span class="hub-key-glyph hub-key-glyph--card" aria-hidden="true">🃏</span>
+                <span class="hub-key-count" id="hub-key-card-count">0</span>
               </button>
               <button
                 type="button"
-                class="hub-nav-btn hub-nav-btn--dromax-debug hidden"
+                class="hub-key hub-key--lorus"
+                id="hub-key-lorus"
+                aria-label="Clés Lorus"
+                title="Utiliser une clé pour choisir un personnage"
+              >
+                <span class="hub-key-glyph" aria-hidden="true">🗝</span>
+                <span class="hub-key-count" id="hub-key-lorus-count">0</span>
+              </button>
+            </div>
+            <button type="button" class="hub-menu-item hub-nav-btn hub-nav-btn--amis" id="btn-amis">
+              Amis
+            </button>
+            <button
+              type="button"
+              class="hub-menu-item hub-nav-btn hub-nav-btn--dromax"
+              id="btn-dromax"
+              aria-haspopup="dialog"
+              aria-controls="dromax-panel"
+            >
+              Dromax
+              <span class="hub-nav-btn--dromax-meta" id="btn-dromax-meta" aria-hidden="true">0</span>
+            </button>
+            <button type="button" class="hub-menu-item hub-nav-btn hub-nav-btn--magasin" id="btn-magasin">
+              Magasin
+            </button>
+            <button type="button" class="hub-menu-item hub-nav-btn hub-nav-btn--lorus" id="btn-lorus">
+              Lorus
+            </button>
+            <button type="button" class="hub-menu-item hub-nav-btn hub-nav-btn--code" data-open-code id="btn-code">
+              Code
+            </button>
+            <button
+              type="button"
+              class="hub-menu-item hub-nav-btn hub-nav-btn--salle hidden"
+              id="btn-salle"
+              hidden
+            >
+              Salle
+            </button>
+            <div class="hub-menu-panel__creator" aria-label="Outils créateur">
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--dromax-debug hidden"
                 id="btn-creator-dromax"
                 hidden
                 aria-label="Ajouter 2000 Dromax (mode créateur)"
               >
                 +2000 Dromax
               </button>
-              <div class="hub-nav-pair" role="group" aria-label="Code et réinitialisation">
-                <button type="button" class="hub-nav-btn hub-nav-btn--code" data-open-code id="btn-code">Code</button>
-                <button
-                  type="button"
-                  class="hub-nav-btn hub-nav-btn--reset"
-                  id="btn-creator-reset"
-                  aria-label="Réinitialiser déblocages et clés"
-                >
-                  Réinit.
-                </button>
-                <button
-                  type="button"
-                  class="hub-nav-btn hub-nav-btn--chest hidden"
-                  id="btn-creator-chest"
-                  hidden
-                  aria-label="Coffre à butin créateur"
-                >
-                  Boîte
-                </button>
-                <button
-                  type="button"
-                  class="hub-nav-btn hub-nav-btn--gift hidden"
-                  id="btn-creator-gift"
-                  hidden
-                  aria-label="Créer un code cadeau"
-                >
-                  Cadeau
-                </button>
-                <button
-                  type="button"
-                  class="hub-nav-btn hub-nav-btn--skin hidden"
-                  id="btn-creator-skin"
-                  hidden
-                  aria-label="Voir les skins"
-                >
-                  Skin
-                </button>
-              </div>
-              <button type="button" class="hub-nav-btn hub-nav-btn--exit hidden" id="btn-creator-exit" hidden>
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--reset"
+                id="btn-creator-reset"
+                aria-label="Réinitialiser déblocages et clés"
+              >
+                Réinit.
+              </button>
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--chest hidden"
+                id="btn-creator-chest"
+                hidden
+                aria-label="Coffre à butin créateur"
+              >
+                Boîte
+              </button>
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--skin-box"
+                id="btn-creator-skin-box"
+                aria-label="Ouvrir une boîte Skin pour 300 pièces"
+              >
+                Boîte Skin · 300
+              </button>
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--gift hidden"
+                id="btn-creator-gift"
+                hidden
+                aria-label="Créer un code cadeau"
+              >
+                Cadeau
+              </button>
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--skin hidden"
+                id="btn-creator-skin"
+                hidden
+                aria-label="Voir les skins"
+              >
+                Skin
+              </button>
+              <button
+                type="button"
+                class="hub-menu-item hub-nav-btn hub-nav-btn--exit hidden"
+                id="btn-creator-exit"
+                hidden
+              >
                 Quitter
               </button>
             </div>
-            <div class="hub-nav-row" aria-label="Ressources">
-              <button type="button" class="hub-nav-btn hub-nav-btn--magasin" id="btn-magasin">Magasin</button>
-              <button type="button" class="hub-nav-btn hub-nav-btn--lorus" id="btn-lorus">Lorus</button>
-            </div>
+          </nav>
+        </div>
+
+        <p id="hub-creator-badge" class="hub-creator-badge hidden" hidden aria-live="polite">
+          Mode créateur — pièces illimitées
+        </p>
+
+        <div class="hub-bottom-left">
+          <div class="hub-currency" id="hub-currency" aria-label="Monnaie">
+            <span class="hub-currency-icon" aria-hidden="true"></span>
+            <span class="hub-currency-amount" id="hub-currency-amount">0</span>
           </div>
-          <div class="hub-nav-col hub-nav-col--play">
-            <button type="button" class="hub-nav-btn hub-nav-btn--accounts" id="btn-accounts">
-              Comptes
-            </button>
-            <button type="button" class="hub-nav-btn hub-nav-btn--amis" id="btn-amis">Amis</button>
-            <button
-              type="button"
-              class="hub-nav-btn hub-nav-btn--salle hidden"
-              id="btn-salle"
-              hidden
-            >
-              Salle
-            </button>
-          </div>
-        </nav>
+        </div>
       </div>
     </div>
 
@@ -631,6 +659,14 @@
           <button type="button" class="shop-back" id="shop-back">← Hub</button>
           <h1 class="shop-title">Magasin</h1>
           <p class="shop-sub">Offres qui changent toutes les 10 minutes.</p>
+          <div class="shop-tabs" role="tablist" aria-label="Rayons du magasin">
+            <button type="button" class="shop-tab" id="shop-tab-skins" role="tab" aria-selected="false">
+              Skin
+            </button>
+            <button type="button" class="shop-tab shop-tab--active" id="shop-tab-offers" role="tab" aria-selected="true">
+              Articles
+            </button>
+          </div>
           <div class="shop-rotation" aria-live="polite">
             <p class="shop-rotation-label">Prochain renouvellement</p>
             <p class="shop-rotation-timer" id="shop-rotation-timer">10:00</p>
@@ -667,9 +703,7 @@
       <div class="skins-backdrop" id="skins-backdrop" tabindex="-1" aria-hidden="true"></div>
       <div class="skins-sheet" id="skins-sheet">
         <header class="skins-head">
-          <p class="skins-kicker">Créateur</p>
-          <h2 id="skins-title">Skins</h2>
-          <p class="skins-sub">Aperçu créateur</p>
+          <h2 id="skins-title" class="sr-only">Choisir un skin</h2>
           <button type="button" class="skins-close" id="skins-close" aria-label="Fermer">×</button>
         </header>
         <div class="skins-body" id="skins-body">
@@ -1012,6 +1046,41 @@
             <p class="profile-toast hidden" id="profile-toast" role="status" aria-live="polite"></p>
           </div>
         </div>
+
+        <footer class="profile-footer">
+          <button type="button" class="profile-quick hub-nav-btn hub-nav-btn--accounts" id="btn-accounts">
+            Comptes
+          </button>
+          <div class="profile-footer-info">
+            <button
+              type="button"
+              class="hub-profile-info profile-footer-info-btn"
+              id="btn-hub-account-info"
+              aria-label="Infos du compte"
+              aria-expanded="false"
+              aria-controls="hub-account-info-pop"
+            >
+              i
+            </button>
+            <div
+              id="hub-account-info-pop"
+              class="hub-account-info-pop hub-account-info-pop--profile hidden"
+              role="dialog"
+              aria-labelledby="hub-account-info-title"
+              hidden
+            >
+              <p id="hub-account-info-title" class="hub-account-info-pop__title">Mon compte</p>
+              <p class="hub-account-info-pop__line">
+                <span class="hub-account-info-pop__label">Joueur depuis</span>
+                <span class="hub-account-info-pop__value" id="hub-account-info-since">—</span>
+              </p>
+              <p class="hub-account-info-pop__line">
+                <span class="hub-account-info-pop__label">Cadeaux reçus</span>
+                <span class="hub-account-info-pop__value" id="hub-account-info-gifts">0</span>
+              </p>
+            </div>
+          </div>
+        </footer>
       </div>
     </article>
 
@@ -1230,7 +1299,23 @@
                 draggable="false"
               />
             </button>
+            <button type="button" class="gift-pick-btn gift-pick-btn--skin" id="creator-gift-pick-skin" aria-label="Skin">
+              <span class="gift-pick-skin-label">Skin</span>
+            </button>
           </div>
+        </div>
+        <div class="gift-step gift-step--skin hidden" id="creator-gift-step-skin" hidden>
+          <div class="gift-detail-head">
+            <button type="button" class="gift-back-btn" id="creator-gift-skin-back" aria-label="Retour">← Retour</button>
+            <span class="gift-type-badge" data-gift-type="skin">Skin</span>
+          </div>
+          <p class="gift-step-lead gift-step-lead--tight">Choisis le skin à offrir</p>
+          <ul class="gift-skin-grid" id="creator-gift-skin-grid" role="list"></ul>
+          <p class="gift-skin-pick-hint hidden" id="creator-gift-skin-hint" role="status">Aucun skin dans le catalogue.</p>
+          <button type="button" class="profile-save code-submit" id="creator-gift-skin-generate" disabled>
+            Générer le code
+          </button>
+          <p class="code-hint hidden" id="creator-gift-skin-error" role="alert"></p>
         </div>
         <div class="gift-step gift-step--detail hidden" id="creator-gift-step-detail" hidden>
           <form id="creator-gift-form" class="code-form gift-form" autocomplete="off">

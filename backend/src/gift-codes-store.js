@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FILE = path.join(__dirname, "..", "data", "gift-codes.json");
 
-/** @type {Map<string, { code: string, type: 'coins' | 'chest', amount: number, createdAt: number, usedAt?: number, usedBy?: string }>} */
+/** @type {Map<string, { code: string, type: 'coins' | 'chest' | 'skin', amount: number, skinId?: string, createdAt: number, usedAt?: number, usedBy?: string }>} */
 const codes = new Map();
 
 const RESERVED_CREATOR_CODE = "5555";
@@ -29,22 +29,39 @@ export function randomGiftCodeNormalized() {
   return null;
 }
 
-export function createGiftCode({ type, amount }) {
-  const amt = Math.floor(Number(amount));
-  if (type !== "coins" && type !== "chest") return { ok: false, error: "invalid_type" };
-  if (!Number.isFinite(amt) || amt < 1) return { ok: false, error: "invalid_amount" };
-  if (type === "coins" && amt > 999_999) return { ok: false, error: "amount_too_large" };
-  if (type === "chest" && amt > 99) return { ok: false, error: "amount_too_large" };
+export function createGiftCode({ type, amount, skinId }) {
+  if (type !== "coins" && type !== "chest" && type !== "skin") {
+    return { ok: false, error: "invalid_type" };
+  }
+
+  let row;
+  if (type === "skin") {
+    const id = String(skinId ?? "").trim();
+    if (!id) return { ok: false, error: "invalid_skin" };
+    row = {
+      code: "",
+      type: "skin",
+      amount: 1,
+      skinId: id,
+      createdAt: Date.now(),
+    };
+  } else {
+    const amt = Math.floor(Number(amount));
+    if (!Number.isFinite(amt) || amt < 1) return { ok: false, error: "invalid_amount" };
+    if (type === "coins" && amt > 999_999) return { ok: false, error: "amount_too_large" };
+    if (type === "chest" && amt > 99) return { ok: false, error: "amount_too_large" };
+    row = {
+      code: "",
+      type,
+      amount: amt,
+      createdAt: Date.now(),
+    };
+  }
 
   const normalized = randomGiftCodeNormalized();
   if (!normalized) return { ok: false, error: "collision" };
+  row.code = normalized;
 
-  const row = {
-    code: normalized,
-    type,
-    amount: amt,
-    createdAt: Date.now(),
-  };
   codes.set(normalized, row);
   return { ok: true, gift: row, display: formatGiftCode(normalized) };
 }
@@ -61,6 +78,7 @@ export function peekGiftCode(raw) {
       code: formatGiftCode(row.code),
       type: row.type,
       amount: row.amount,
+      ...(row.type === "skin" && row.skinId ? { skinId: row.skinId } : {}),
     },
   };
 }
@@ -80,6 +98,7 @@ export function redeemGiftCode(raw, usedBy = "") {
       code: formatGiftCode(row.code),
       type: row.type,
       amount: row.amount,
+      ...(row.type === "skin" && row.skinId ? { skinId: row.skinId } : {}),
     },
   };
 }
@@ -92,7 +111,12 @@ export async function loadGiftCodes() {
     if (data && typeof data === "object") {
       for (const [key, row] of Object.entries(data)) {
         const code = normalizeGiftCode(key);
-        if (!code || !row?.type || !row?.amount) continue;
+        if (!code || !row?.type) continue;
+        if (row.type === "skin") {
+          if (!row.skinId) continue;
+        } else if (!row?.amount) {
+          continue;
+        }
         codes.set(code, { ...row, code });
       }
     }

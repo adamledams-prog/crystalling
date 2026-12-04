@@ -1,7 +1,15 @@
 import { apiRedeemGift } from "./gift-api.js";
 import { addCurrency, updateHubCurrencyDisplay } from "./currency.js";
 import { getSavedPseudo } from "../profile/profile-store.js";
+import { incrementGiftsRedeemedCount } from "../accounts/account-store.js";
 import { startGiftChestOpens } from "./creator-chest.js";
+import {
+  ensureSkinsCatalog,
+  getSkinById,
+  isSkinUnlocked,
+  unlockSkin,
+} from "./lorus-skins.js";
+import { playSkinReveal } from "./skin-reveal.js";
 
 function el(id) {
   return document.getElementById(id);
@@ -41,16 +49,39 @@ export async function tryRedeemGiftFromCodeInput(raw) {
   }
 
   const gift = data.gift;
-  if (!gift?.type || !gift?.amount) {
+  if (!gift?.type) {
+    return { handled: true, error: "Réponse serveur invalide." };
+  }
+  if (gift.type !== "skin" && !gift?.amount) {
     return { handled: true, error: "Réponse serveur invalide." };
   }
 
   closeCodePanelAfterGift();
+  incrementGiftsRedeemedCount();
+  window.dispatchEvent(new CustomEvent("guerre-account-info-change"));
 
   if (gift.type === "coins") {
     addCurrency(gift.amount);
     updateHubCurrencyDisplay();
     return { handled: true, success: true };
+  }
+
+  if (gift.type === "skin") {
+    await ensureSkinsCatalog();
+    const skin = gift.skinId ? getSkinById(gift.skinId) : null;
+    if (!skin) {
+      return { handled: true, error: "Skin introuvable sur cette version du jeu." };
+    }
+    if (!isSkinUnlocked(skin.id)) {
+      await playSkinReveal({
+        name: `${skin.characterName || "Lorus"} · ${skin.name || "Skin"}`,
+        src: skin.src,
+        pixelSrc: skin.pixelSrc,
+        rarity: skin.rarity,
+      });
+      unlockSkin(skin.id);
+    }
+    return { handled: true, success: true, skinUnlocked: true, skinId: gift.skinId };
   }
 
   void startGiftChestOpens(gift.amount);

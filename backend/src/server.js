@@ -553,12 +553,23 @@ const server = http.createServer(async (req, res) => {
         send(res, 403, { ok: false, error: "forbidden" });
         return;
       }
-      const type = body?.type === "chest" ? "chest" : body?.type === "coins" ? "coins" : null;
+      const type =
+        body?.type === "chest"
+          ? "chest"
+          : body?.type === "coins"
+            ? "coins"
+            : body?.type === "skin"
+              ? "skin"
+              : null;
       if (!type) {
         send(res, 400, { ok: false, error: "invalid_type" });
         return;
       }
-      const result = createGiftCode({ type, amount: body?.amount });
+      const result = createGiftCode({
+        type,
+        amount: body?.amount,
+        skinId: body?.skinId,
+      });
       if (!result.ok) {
         send(res, 400, result);
         return;
@@ -567,7 +578,11 @@ const server = http.createServer(async (req, res) => {
       send(res, 200, {
         ok: true,
         code: result.display,
-        gift: { type: result.gift.type, amount: result.gift.amount },
+        gift: {
+          type: result.gift.type,
+          amount: result.gift.amount,
+          ...(result.gift.skinId ? { skinId: result.gift.skinId } : {}),
+        },
       });
       return;
     }

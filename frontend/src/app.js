@@ -15,7 +15,10 @@ import {
   initCreatorModeFromStorage,
   isCreatorMode,
 } from "./features/hub/creator-mode.js";
+import { initHubAccountInfoUi } from "./features/hub/hub-account-info.js";
+import { initHubMenuUi } from "./features/hub/hub-menu.js";
 import { initCreatorChestUi, syncCreatorChestUi } from "./features/hub/creator-chest.js";
+import { initSkinBoxUi } from "./features/hub/skin-box.js";
 import { initCreatorGiftUi } from "./features/hub/creator-gift.js";
 import { initCreatorDromaxDebugUi, initDromaxStorage, refreshDromaxUi } from "./features/hub/dromax.js";
 import { closeDromaxPanel, initDromaxPanelUi } from "./features/hub/dromax-panel.js";
@@ -913,6 +916,8 @@ window.addEventListener("load", async () => {
   syncCreatorSkinsUi();
   refreshInstallUI();
   initAppUpdateUi();
+  initHubMenuUi();
+  initHubAccountInfoUi();
   initProfileUi();
   initHubRosterUi(openRosterSlotEquip);
   initLorusDetailUi({ onAfterEquip: () => closeLorusPanel() });
@@ -962,6 +967,7 @@ window.addEventListener("load", async () => {
     onReset: handleCreatorReset,
   });
   initCreatorChestUi();
+  initSkinBoxUi();
   initCreatorGiftUi();
   void initCreatorSkinsUi();
   window.addEventListener("guerre-lorus-skin-change", () => {

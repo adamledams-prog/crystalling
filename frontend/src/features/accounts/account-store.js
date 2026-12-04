@@ -28,7 +28,11 @@ export const ACCOUNT_STORAGE_KEYS = [
   "guerre_hub_roster",
   "guerre_lorus_levels",
   "guerre_lorus_equipped_skins",
+  "guerre_unlocked_skins",
+  "guerre_gifts_redeemed",
 ];
+
+export const STORAGE_GIFTS_REDEEMED = "guerre_gifts_redeemed";
 
 function newAccountId() {
   return `acc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -63,6 +67,21 @@ export function setActiveAccountId(id) {
 
 export function listAccountMeta() {
   return readAccountsMeta();
+}
+
+export function getActiveAccountMeta() {
+  const id = getActiveAccountId();
+  if (!id) return null;
+  return readAccountsMeta().find((a) => a.id === id) ?? null;
+}
+
+export function getGiftsRedeemedCount() {
+  const n = Number(localStorage.getItem(STORAGE_GIFTS_REDEEMED) || "0");
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+export function incrementGiftsRedeemedCount() {
+  localStorage.setItem(STORAGE_GIFTS_REDEEMED, String(getGiftsRedeemedCount() + 1));
 }
 
 function upsertAccountMeta(id, patch) {
