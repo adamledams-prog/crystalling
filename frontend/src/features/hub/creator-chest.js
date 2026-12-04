@@ -1,6 +1,7 @@
 /**
  * Coffre (mode créateur) : 3 à 6 objets par ouverture.
- * Chaque objet = tirages indépendants (30 / 40 / carte / 60 / Lorus).
+ * Chaque objet = tirages indépendants (pièces, carte, Lorus, Dromax).
+ * Dromax par boîte : 4 tirages indép. — 40%→150, 20%→300, 15%→375, 7%→750.
  */
 import { isCreatorMode } from "./creator-mode.js";
 import { addCurrency, updateHubCurrencyDisplay, createCurrencyIconEl } from "./currency.js";
@@ -14,8 +15,13 @@ import { loadPersosCatalog, getCatalogPersos } from "../lorus/lorus-catalog.js";
 import { refreshProfileUnlocks } from "../profile/profile.js";
 import { playCardKeyReveal, isCardKeyRevealPlaying } from "./card-key-reveal.js";
 import { playMegaLorusReveal, isMegaLorusRevealPlaying } from "./mega-lorus-reveal.js";
-import { getLorusRarity, LORUS_RARITY_FR } from "./lorus-rarity.js";
+import {
+  canUnlockFromChestOrDromax,
+  getLorusRarity,
+  LORUS_RARITY_FR,
+} from "./lorus-rarity.js";
 import { playChestChargeRumble, playChestOpenSting } from "../../audio/launch-fanfare.js";
+import { addDromax, refreshDromaxUi } from "./dromax.js";
 
 const CARDS_URL = "./images/profile/battle-cards.json";
 const CHARGE_MS = 340;
@@ -33,8 +39,37 @@ let rewardIndex = 0;
 let chestOpening = false;
 let chestRevealBusy = false;
 let chestShowingRecap = false;
+let giftAutoMode = false;
+/** Ouvertures restantes après un code cadeau (sans bouton Boîte). */
+let giftOpensRemaining = 0;
 
-/** @typedef {{ kind: 'coins', amount: number } | { kind: 'card', card: object } | { kind: 'lorus', perso: object }} ChestRewardView */
+function canUseCreatorChest() {
+  return isCreatorMode();
+}
+
+function canOpenChestPanel() {
+  return isCreatorMode() || giftAutoMode;
+}
+
+/** @typedef {{ kind: 'coins', amount: number } | { kind: 'dromax', amount: number } | { kind: 'card', card: object } | { kind: 'lorus', perso: object }} ChestRewardView */
+
+/** Chaque ligne = tirage indépendant par boîte (montants = ancien / 1,5, ex. 200 → 150). */
+const CHEST_DROMAX_TIERS = [
+  { chance: 0.4, amount: 150 },
+  { chance: 0.2, amount: 300 },
+  { chance: 0.15, amount: 375 },
+  { chance: 0.07, amount: 750 },
+];
+
+/** @returns {ChestRewardView[]} */
+function rollChestDromaxViews() {
+  /** @type {ChestRewardView[]} */
+  const views = [];
+  for (const tier of CHEST_DROMAX_TIERS) {
+    if (Math.random() < tier.chance) views.push({ kind: "dromax", amount: tier.amount });
+  }
+  return views;
+}
 
 async function loadBattleCards() {
   if (battleCardsCache?.length) return battleCardsCache;
@@ -67,7 +102,9 @@ async function tryGrantBattleCard() {
 async function tryGrantLorus() {
   await loadPersosCatalog();
   const catalog = getCatalogPersos();
-  const locked = catalog.filter((p, i) => !isLorusUnlocked(p.id, i));
+  const locked = catalog.filter(
+    (p, i) => canUnlockFromChestOrDromax(p) && !isLorusUnlocked(p.id, i),
+  );
   const pick = pickRandomFrom(locked);
   if (!pick) return null;
   unlockLorus(pick.id);
@@ -121,7 +158,14 @@ export async function rollCreatorChestLoot() {
       won.push({ id: seq, view });
     }
   }
+  const dromaxViews = rollChestDromaxViews();
+  for (const view of dromaxViews) {
+    addDromax(view.amount);
+    seq += 1;
+    won.push({ id: seq, view });
+  }
   updateHubCurrencyDisplay();
+  refreshDromaxUi();
   return won;
 }
 
@@ -177,6 +221,20 @@ function renderRewardView(target, view) {
     const coin = createCurrencyIconEl({ extraClass: "creator-chest-fs__coin" });
     coin.classList.add("creator-chest-fs__coin--spawn");
     line.append(amount, coin);
+    target.append(line);
+    return;
+  }
+  if (view.kind === "dromax") {
+    const line = document.createElement("span");
+    line.className =
+      "creator-chest-fs__reward-line creator-chest-fs__reward-line--dromax creator-chest-fs__reward-line--spawn";
+    const amount = document.createElement("span");
+    amount.className = "creator-chest-fs__reward-amount creator-chest-fs__reward-amount--dromax";
+    amount.textContent = String(view.amount);
+    const chip = document.createElement("span");
+    chip.className = "creator-chest-fs__dromax-chip";
+    chip.textContent = "Dromax";
+    line.append(amount, chip);
     target.append(line);
     return;
   }
@@ -330,12 +388,15 @@ function buildRecapViews() {
   /** @type {ChestRewardView[]} */
   const views = [];
   let coinsTotal = 0;
+  let dromaxTotal = 0;
   for (const entry of rewardQueue) {
     const view = entry.view;
     if (view.kind === "coins") coinsTotal += view.amount;
+    else if (view.kind === "dromax") dromaxTotal += view.amount;
     else views.push(view);
   }
   if (coinsTotal > 0) views.push({ kind: "coins", amount: coinsTotal });
+  if (dromaxTotal > 0) views.push({ kind: "dromax", amount: dromaxTotal });
   return views;
 }
 
@@ -416,17 +477,18 @@ function startRewardSequence(won) {
   void showCurrentReward();
 }
 
-function openChestPanel() {
-  if (!isCreatorMode()) return;
+function openChestPanel({ skipEnter = false } = {}) {
+  if (!canOpenChestPanel()) return;
   const panel = el("creator-chest-panel");
-  panel?.classList.remove("hidden", "creator-chest-fs--enter-on");
-  panel?.classList.add("creator-chest-fs--enter");
+  panel?.classList.remove("hidden", "creator-chest-fs--enter", "creator-chest-fs--enter-on");
   if (panel) panel.hidden = false;
   document.body.classList.add("creator-chest-open");
   rewardQueue = [];
   rewardIndex = 0;
   chestOpening = false;
   showChestStage();
+  if (skipEnter) return;
+  panel?.classList.add("creator-chest-fs--enter");
   requestAnimationFrame(() => {
     panel?.classList.add("creator-chest-fs--enter-on");
   });
@@ -443,6 +505,9 @@ function ensureChestPanelClosed() {
   document.body.classList.remove("creator-chest-open");
   chestOpening = false;
   chestShowingRecap = false;
+  giftAutoMode = false;
+  giftOpensRemaining = 0;
+  document.body.classList.remove("creator-chest-auto-open");
   hideRecapStage();
   setLootMulticolorBg(false);
   resetChestVisual();
@@ -453,9 +518,24 @@ function closeChestPanel() {
   el("btn-creator-chest")?.focus();
 }
 
+function chainNextGiftChestIfNeeded() {
+  if (!giftAutoMode || giftOpensRemaining <= 0) return false;
+  hideRecapStage();
+  setLootMulticolorBg(false);
+  showChestStage();
+  resetChestVisual();
+  chestOpening = false;
+  window.setTimeout(() => void performChestOpen({ fromAutoGift: true }), 280);
+  return true;
+}
+
 function advanceReward() {
   if (chestRevealBusy || isCardKeyRevealPlaying() || isMegaLorusRevealPlaying()) return;
   if (chestShowingRecap) {
+    if (chainNextGiftChestIfNeeded()) return;
+    giftAutoMode = false;
+    giftOpensRemaining = 0;
+    document.body.classList.remove("creator-chest-auto-open");
     closeChestPanel();
     return;
   }
@@ -475,18 +555,40 @@ function pulseChestOpen() {
   }
 }
 
-async function onChestTap() {
-  if (!isCreatorMode() || chestOpening) return;
+async function performChestOpen({ fromAutoGift = false } = {}) {
+  if (chestOpening) return;
+  if (fromAutoGift) {
+    if (giftOpensRemaining <= 0) return;
+    giftOpensRemaining -= 1;
+  } else if (!isCreatorMode()) {
+    return;
+  }
+
+  const panel = el("creator-chest-panel");
+  if (panel?.hidden) {
+    if (fromAutoGift) giftAutoMode = true;
+    openChestPanel();
+    showChestStage();
+    resetChestVisual();
+  }
+
   const hit = el("creator-chest-tap");
   const chestStage = el("creator-chest-stage-chest");
-  if (!hit || hit.disabled) return;
+  if (!hit) return;
+  if (hit.disabled) {
+    hit.disabled = false;
+    resetChestVisual();
+  }
 
   chestOpening = true;
   hit.disabled = true;
   el("creator-chest-open-hint")?.classList.add("creator-chest-fs__open-hint--hide");
 
-  const panel = el("creator-chest-panel");
   const wonPromise = rollCreatorChestLoot();
+
+  chestStage?.classList.remove("hidden");
+  if (chestStage) chestStage.hidden = false;
+  el("creator-chest-open-hint")?.classList.remove("creator-chest-fs__open-hint--hide");
 
   chestStage?.classList.add("creator-chest-fs__stage--charge");
   hit.classList.add("creator-chest-fs__chest-hit--charge");
@@ -524,14 +626,32 @@ async function onChestTap() {
   chestOpening = false;
 }
 
+async function onChestTap() {
+  if (!isCreatorMode() || chestOpening) return;
+  await performChestOpen({ fromAutoGift: false });
+}
+
+/** Après validation d’un code cadeau boîte : enchaîne les ouvertures sans bouton hub. */
+export async function startGiftChestOpens(count) {
+  const n = Math.max(1, Math.floor(Number(count) || 0));
+  giftAutoMode = true;
+  document.body.classList.add("creator-chest-auto-open");
+  giftOpensRemaining = n;
+  openChestPanel({ skipEnter: true });
+  await waitMs(80);
+  await performChestOpen({ fromAutoGift: true });
+}
+
 export function syncCreatorChestUi() {
   const btn = el("btn-creator-chest");
   if (!btn) return;
   const show = isCreatorMode();
   btn.hidden = !show;
   btn.classList.toggle("hidden", !show);
+  btn.classList.remove("hub-nav-btn--chest-gift");
   btn.disabled = !show;
-  if (!show) ensureChestPanelClosed();
+  btn.textContent = "Boîte";
+  if (!show && !giftAutoMode) ensureChestPanelClosed();
 }
 
 export function initCreatorChestUi() {
@@ -541,7 +661,7 @@ export function initCreatorChestUi() {
   el("btn-creator-chest")?.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isCreatorMode()) return;
+    if (!canUseCreatorChest()) return;
     openChestPanel();
   });
 

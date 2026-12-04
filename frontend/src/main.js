@@ -21,4 +21,6 @@ import "./styles/card-key-picker.css";
 import "./styles/key-picker-shared.css";
 import "./styles/lorus-detail.css";
 import "./styles/creator-chest.css";
+import "./styles/dromax.css";
+import "./styles/skins.css";
 import "./app.js";

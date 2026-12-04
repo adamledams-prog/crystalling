@@ -24,6 +24,15 @@ body:not(.mode-creator) #btn-creator-chest {
   display: none !important;
 }
 
+body.creator-chest-auto-open #creator-chest-open-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body:not(.mode-creator) #btn-creator-gift {
+  display: none !important;
+}
+
 body.creator-chest-open {
   overflow: hidden;
 }
@@ -1019,6 +1028,32 @@ body.creator-chest-open .lorus-key-reveal {
   width: clamp(2.4rem, 7vw, 3.25rem);
   height: clamp(2.4rem, 7vw, 3.25rem);
   flex-shrink: 0;
+}
+
+.creator-chest-fs__reward-line--dromax {
+  gap: 0.55rem;
+}
+
+.creator-chest-fs__reward-amount--dromax {
+  color: #b8d9ff;
+  text-shadow:
+    0 0 12px rgba(77, 141, 255, 0.65),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.creator-chest-fs__dromax-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  font-size: clamp(0.72rem, 2vw, 0.88rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8f4ff;
+  background: linear-gradient(180deg, rgba(77, 141, 255, 0.95), rgba(32, 58, 128, 0.98));
+  border: 1px solid rgba(168, 210, 255, 0.55);
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(77, 141, 255, 0.45);
 }
 
 @keyframes creator-chest-reward-in {

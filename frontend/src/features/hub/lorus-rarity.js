@@ -51,6 +51,11 @@ export function canUnlockWithLorusKey(perso) {
   return getLorusRarity(perso) === LORUS_RARITY.EPIC;
 }
 
+/** Coffres (créateur / cadeaux) et déblocage Dromax — Épique uniquement. */
+export function canUnlockFromChestOrDromax(perso) {
+  return getLorusRarity(perso) === LORUS_RARITY.EPIC;
+}
+
 /** Liste du sélecteur clé Lorus — en mode créateur, tous les persos verrouillés. */
 export function canPickWithLorusKey(perso) {
   if (isCreatorMode()) return true;

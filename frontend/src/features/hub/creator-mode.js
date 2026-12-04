@@ -1,4 +1,5 @@
 import { updateHubCurrencyDisplay } from "./currency.js";
+import { tryRedeemGiftFromCodeInput } from "./gift-redeem.js";
 
 export const STORAGE_CREATOR = "guerre_creator_mode";
 const CREATOR_CODE = "5555";
@@ -56,6 +57,16 @@ export function syncCreatorNavUi() {
     resetBtn.hidden = false;
     resetBtn.classList.remove("hidden");
   }
+  const giftBtn = document.getElementById("btn-creator-gift");
+  if (giftBtn) {
+    giftBtn.hidden = !on;
+    giftBtn.classList.toggle("hidden", !on);
+  }
+  const dromaxDbg = document.getElementById("btn-creator-dromax");
+  if (dromaxDbg) {
+    dromaxDbg.hidden = !on;
+    dromaxDbg.classList.toggle("hidden", !on);
+  }
 }
 
 export function initCreatorModeFromStorage() {
@@ -100,12 +111,22 @@ export function initCreatorCodeUi({ onEnter, onExit, onReset } = {}) {
   document.getElementById("code-close")?.addEventListener("click", closePanel);
   backdrop?.addEventListener("click", closePanel);
 
-  form?.addEventListener("submit", (e) => {
+  form?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const raw = input?.value.trim() ?? "";
     if (raw === CREATOR_CODE) {
       closePanel();
       onEnter?.();
+      return;
+    }
+    const gift = await tryRedeemGiftFromCodeInput(raw);
+    if (gift?.handled) {
+      if (gift.error && hint) {
+        hint.textContent = gift.error;
+        hint.classList.remove("hidden");
+        input?.focus();
+        input?.select();
+      }
       return;
     }
     if (hint) {

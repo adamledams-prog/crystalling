@@ -1,0 +1,637 @@
+.hub-nav-btn--dromax {
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0.48rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #e8f4ff;
+  background: linear-gradient(180deg, rgba(72, 118, 200, 0.95), rgba(32, 58, 128, 0.98));
+  border: 1px solid rgba(168, 210, 255, 0.55);
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.hub-nav-btn--dromax:hover {
+  border-color: rgba(210, 235, 255, 0.85);
+  filter: brightness(1.06);
+}
+
+.hub-nav-btn--dromax-debug {
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1a2848;
+  background: linear-gradient(180deg, #c8e4ff, #8eb8ff);
+  border: 1px solid rgba(168, 210, 255, 0.85);
+}
+
+.hub-nav-btn--dromax-debug:hover {
+  filter: brightness(1.05);
+}
+
+.hub-nav-btn--dromax-debug[hidden],
+.hub-nav-btn--dromax-debug.hidden {
+  display: none !important;
+}
+
+.hub-nav-btn--dromax-meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.92;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.dromax-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow: hidden;
+}
+
+.dromax-scene-host {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.dromax-scene-host--live {
+  opacity: 1;
+}
+
+.dromax-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.dromax-scene__aurora {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgba(77, 141, 255, 0.45), transparent 68%),
+    radial-gradient(ellipse 50% 40% at 20% 70%, rgba(255, 229, 102, 0.22), transparent 70%),
+    radial-gradient(ellipse 45% 38% at 82% 30%, rgba(155, 208, 255, 0.28), transparent 72%);
+  animation: dromax-aurora-drift 9s ease-in-out infinite alternate;
+}
+
+.dromax-scene__rays {
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(120, 180, 255, 0.07) 18deg,
+    transparent 36deg,
+    rgba(255, 229, 102, 0.06) 54deg,
+    transparent 72deg
+  );
+  animation: dromax-rays-spin 22s linear infinite;
+}
+
+.dromax-scene__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dromax-scene__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(200, 235, 255, 0.55), transparent 62%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dromax-scene__flash--prime {
+  animation: dromax-flash-prime 0.48s ease-out;
+}
+
+.dromax-scene__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  top: -6px;
+  background: linear-gradient(90deg, transparent, rgba(184, 217, 255, 0.9), transparent);
+  box-shadow: 0 0 18px rgba(120, 180, 255, 0.75);
+  opacity: 0;
+}
+
+.dromax-scene--live .dromax-scene__scan {
+  animation: dromax-scan-sweep 2.8s ease-in-out 0.2s 1;
+}
+
+.dromax-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(8, 20, 48, 0.78);
+  transition: background 0.35s ease;
+}
+
+.dromax-panel--pick-ready .dromax-backdrop {
+  background: rgba(6, 14, 36, 0.62);
+}
+
+.dromax-sheet {
+  position: relative;
+  z-index: 2;
+  width: min(96vw, 640px);
+  max-height: min(88dvh, 420px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid rgba(168, 210, 255, 0.45);
+  background: linear-gradient(165deg, #1a3d7a 0%, #0f2448 48%, #081428 100%);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.dromax-sheet--pick-ready {
+  border-color: rgba(255, 229, 102, 0.65);
+  box-shadow:
+    var(--shadow),
+    0 0 32px rgba(77, 141, 255, 0.35),
+    0 0 48px rgba(255, 229, 102, 0.18);
+  animation: dromax-sheet-glow 2.4s ease-in-out infinite;
+}
+
+.dromax-pick-hero {
+  display: block;
+  text-align: center;
+  padding: 0.85rem 1rem 0.35rem;
+  transform: translateY(-12px) scale(0.94);
+  opacity: 0;
+}
+
+.dromax-pick-hero--in {
+  animation: dromax-hero-drop 0.62s cubic-bezier(0.22, 1.1, 0.36, 1) forwards;
+}
+
+.dromax-pick-hero__badge {
+  display: inline-block;
+  margin: 0;
+  padding: 0.32rem 0.9rem;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #0a1830;
+  background: linear-gradient(90deg, #9bd0ff, #ffe566, #9bd0ff);
+  background-size: 200% 100%;
+  border-radius: 999px;
+  animation: dromax-badge-shine 1.4s linear infinite;
+}
+
+.dromax-pick-hero__title {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.05rem, 4vw, 1.35rem);
+  font-weight: 900;
+  color: #eef6ff;
+  text-shadow:
+    0 0 16px rgba(120, 180, 255, 0.85),
+    0 0 28px rgba(255, 229, 102, 0.35);
+}
+
+.dromax-head {
+  position: relative;
+  padding: 1rem 2.5rem 0.75rem 1.1rem;
+  border-bottom: 1px solid rgba(168, 210, 255, 0.22);
+}
+
+.dromax-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #b8d9ff;
+}
+
+.dromax-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: rgba(200, 220, 255, 0.75);
+}
+
+.dromax-close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--cream);
+  background: rgba(0, 0, 0, 0.25);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.dromax-progress {
+  padding: 0.85rem 1rem 0.35rem;
+}
+
+.dromax-progress__track {
+  height: 0.65rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(168, 210, 255, 0.25);
+  overflow: hidden;
+}
+
+.dromax-progress__fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4d8dff, #9bd0ff 55%, #e8f4ff);
+  box-shadow: 0 0 12px rgba(120, 180, 255, 0.65);
+  transition: width 0.35s ease;
+}
+
+.dromax-progress--complete .dromax-progress__fill {
+  background: linear-gradient(90deg, #4d8dff, #ffe566 45%, #e8f4ff);
+  animation: dromax-progress-pulse 1.8s ease-in-out infinite;
+}
+
+.dromax-progress__label {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #d4e8ff;
+  text-align: center;
+}
+
+.dromax-unlock-hint {
+  margin: 0;
+  padding: 0.35rem 1rem 0.5rem;
+  font-size: 0.78rem;
+  color: rgba(200, 220, 255, 0.7);
+  text-align: center;
+}
+
+.dromax-unlock-hint--ready {
+  color: #ffe566;
+  font-weight: 800;
+}
+
+.dromax-unlock-hint--pulse {
+  animation: dromax-hint-blink 1.6s ease-in-out infinite;
+}
+
+.dromax-roster-empty {
+  flex: 1 1 auto;
+  min-width: 100%;
+  margin: 0;
+  padding: 1.25rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  color: rgba(200, 220, 255, 0.85);
+}
+
+.dromax-roster {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.65rem;
+  padding: 0.5rem 1rem 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dromax-roster-card {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  width: 5.25rem;
+  padding: 0.45rem 0.35rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  position: relative;
+  font: inherit;
+  color: var(--cream);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(143, 184, 171, 0.28);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.dromax-roster-card__img--pixel {
+  image-rendering: pixelated;
+}
+
+.dromax-roster-card__name {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dromax-roster-card__rarity {
+  font-size: 0.55rem;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.dromax-roster-card__lock {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.dromax-roster-card--owned {
+  opacity: 0.72;
+  cursor: default;
+  border-color: rgba(120, 200, 140, 0.35);
+}
+
+.dromax-roster--intro .dromax-roster-card--pickable {
+  animation: dromax-card-enter 0.55s cubic-bezier(0.22, 1.05, 0.36, 1) backwards;
+  animation-delay: calc(0.04s * var(--dromax-stagger, 0));
+}
+
+.dromax-roster--focus-pick .dromax-roster-card:not(.dromax-roster-card--pickable) {
+  opacity: 0.35;
+  transform: scale(0.94);
+  filter: saturate(0.6);
+}
+
+.dromax-roster-card--pickable {
+  border-color: rgba(255, 230, 120, 0.75);
+  box-shadow: 0 0 14px rgba(255, 220, 80, 0.25);
+  animation: dromax-card-idle 2.2s ease-in-out infinite;
+  animation-delay: calc(0.12s * var(--dromax-stagger, 0));
+}
+
+.dromax-roster-card--pickable:hover {
+  transform: translateY(-3px) scale(1.04);
+  border-color: var(--gold);
+  animation: none;
+}
+
+.dromax-roster-card--selected {
+  z-index: 2;
+  transform: scale(1.12);
+  border-color: #fff4a8;
+  box-shadow:
+    0 0 24px rgba(255, 229, 102, 0.65),
+    0 0 36px rgba(77, 141, 255, 0.45);
+  animation: dromax-card-selected 0.42s ease-out forwards;
+}
+
+.dromax-roster-card--locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dromax-roster-card img {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+}
+
+.dromax-toast {
+  margin: 0 1rem 0.85rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  color: #1a322c;
+  background: linear-gradient(180deg, #ffe566, #e8c547);
+  border-radius: 10px;
+}
+
+.dromax-confirm {
+  margin: 0 1rem 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 229, 102, 0.55);
+  background: rgba(0, 0, 0, 0.42);
+  transform: translateY(12px);
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.28s ease;
+}
+
+.dromax-confirm--open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.dromax-confirm__text {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: center;
+  color: #eef6ff;
+}
+
+.dromax-confirm__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.dromax-confirm__btn {
+  flex: 1 1 auto;
+  max-width: 8.5rem;
+  padding: 0.48rem 0.65rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.dromax-confirm__btn--yes {
+  color: #1a322c;
+  background: linear-gradient(180deg, #ffe566, #e8c547);
+}
+
+.dromax-confirm__btn--no {
+  color: #d4e8ff;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+@keyframes dromax-aurora-drift {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.05);
+  }
+}
+
+@keyframes dromax-rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dromax-flash-prime {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes dromax-scan-sweep {
+  0% {
+    top: -6px;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.75;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes dromax-sheet-glow {
+  0%,
+  100% {
+    box-shadow:
+      var(--shadow),
+      0 0 24px rgba(77, 141, 255, 0.28);
+  }
+  50% {
+    box-shadow:
+      var(--shadow),
+      0 0 40px rgba(77, 141, 255, 0.42),
+      0 0 52px rgba(255, 229, 102, 0.22);
+  }
+}
+
+@keyframes dromax-hero-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dromax-badge-shine {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes dromax-progress-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.2);
+  }
+}
+
+@keyframes dromax-hint-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes dromax-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dromax-card-idle {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgba(255, 220, 80, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(120, 180, 255, 0.45);
+  }
+}
+
+@keyframes dromax-card-selected {
+  0% {
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dromax-scene__aurora,
+  .dromax-scene__rays,
+  .dromax-scene--live .dromax-scene__scan,
+  .dromax-sheet--pick-ready,
+  .dromax-roster-card--pickable,
+  .dromax-unlock-hint--pulse,
+  .dromax-progress--complete .dromax-progress__fill {
+    animation: none !important;
+  }
+
+  .dromax-pick-hero--in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -16,6 +16,15 @@ import {
   isCreatorMode,
 } from "./features/hub/creator-mode.js";
 import { initCreatorChestUi, syncCreatorChestUi } from "./features/hub/creator-chest.js";
+import { initCreatorGiftUi } from "./features/hub/creator-gift.js";
+import { initCreatorDromaxDebugUi, initDromaxStorage, refreshDromaxUi } from "./features/hub/dromax.js";
+import { closeDromaxPanel, initDromaxPanelUi } from "./features/hub/dromax-panel.js";
+import { closeSkinsPanel, initCreatorSkinsUi, syncCreatorSkinsUi } from "./features/hub/creator-skins.js";
+import {
+  applySkinCutoutClass,
+  ensureSkinsCatalog,
+  resolveLorusDisplaySrc,
+} from "./features/hub/lorus-skins.js";
 import { isLorusUnlocked, resetToStarterProgress } from "./features/hub/unlocks.js";
 import { clearHubCharacter, initHubRosterUi, reloadHubRosterFromStorage } from "./features/hub/roster.js";
 import { openRosterSlotEquip } from "./features/play/party-roster-ui.js";
@@ -195,6 +204,7 @@ function enterCreatorLobby() {
   enableCreatorMode();
   syncPlatineCreatorUi();
   syncCreatorChestUi();
+  syncCreatorSkinsUi();
   if (!getSavedPseudo()) {
     setSavedPseudo("Créateur");
     localStorage.setItem(STORAGE_TUTO_STEP, String(TUTO_STEP_PSEUDO_DONE));
@@ -211,6 +221,7 @@ function exitCreatorLobby() {
   disableCreatorMode();
   syncPlatineCreatorUi();
   syncCreatorChestUi();
+  syncCreatorSkinsUi();
   refreshProfileUnlocks();
   renderLorusGrid();
   refreshInstallUI();
@@ -225,6 +236,7 @@ async function handleCreatorReset() {
   refreshShopUi();
   clearHubCharacter();
   updateHubCurrencyDisplay();
+  refreshDromaxUi();
   await playStarterRevealIfNeeded();
 }
 
@@ -525,14 +537,15 @@ function renderLorusGrid() {
     li.setAttribute("role", "button");
     const name = ch.name || "Personnage";
 
-    const thumbSrc = ch.pixelSrc || ch.src;
+    const thumbSrc = resolveLorusDisplaySrc(ch);
     const img = document.createElement("img");
     img.src = thumbSrc;
     img.alt = "";
     img.width = 96;
     img.height = 96;
     img.draggable = false;
-    if (ch.pixelSrc) img.classList.add("lorus-card-img--pixel");
+    if (ch.pixelSrc && thumbSrc === ch.pixelSrc) img.classList.add("lorus-card-img--pixel");
+    applySkinCutoutClass(img, lorusId);
 
     const label = document.createElement("span");
     label.className = "lorus-card-name";
@@ -730,15 +743,19 @@ function refreshInstallUI(opts) {
 
 async function reloadGameStateAfterAccountChange() {
   closeLorusPanel();
+  closeDromaxPanel();
+  closeSkinsPanel();
   closeProfilePanel();
   initCreatorModeFromStorage();
   syncPlatineCreatorUi();
   syncCreatorChestUi();
+  syncCreatorSkinsUi();
   reloadHubRosterFromStorage();
   updateHomeProfile();
   refreshProfileUnlocks();
   renderLorusGrid();
   updateHubCurrencyDisplay();
+  refreshDromaxUi();
   refreshShopUi();
   renderPlatine();
   refreshProfileFriendCode();
@@ -888,17 +905,22 @@ window.addEventListener("load", async () => {
   await runBootSync();
   ensureAccountsMigrated();
   await loadPersosCatalog();
+  await ensureSkinsCatalog();
   await syncInstalledState();
   initCreatorModeFromStorage();
   if (isCreatorMode()) enterCreatorLobby();
   else syncCreatorChestUi();
+  syncCreatorSkinsUi();
   refreshInstallUI();
   initAppUpdateUi();
   initProfileUi();
   initHubRosterUi(openRosterSlotEquip);
   initLorusDetailUi({ onAfterEquip: () => closeLorusPanel() });
   initHubCurrency();
+  initDromaxStorage();
+  initCreatorDromaxDebugUi();
   initHubKeys();
+  initDromaxPanelUi({ onLorusRefresh: () => renderLorusGrid() });
   initShopUi({
     openShop: showShopScreen,
     closeShop: showHomeFromShop,
@@ -940,6 +962,12 @@ window.addEventListener("load", async () => {
     onReset: handleCreatorReset,
   });
   initCreatorChestUi();
+  initCreatorGiftUi();
+  void initCreatorSkinsUi();
+  window.addEventListener("guerre-lorus-skin-change", () => {
+    renderLorusGrid();
+    renderHubRoster();
+  });
   setInterval(enforceAppPresence, APP_WATCH_MS);
   if (isTutoComplete()) {
     startPartyInviteLoop();

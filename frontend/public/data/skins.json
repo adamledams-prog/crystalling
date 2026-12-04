@@ -1,0 +1,38 @@
+[
+  {
+    "id": "solaris-lecture",
+    "characterId": "solaris-vaalor",
+    "characterName": "Solaris",
+    "name": "Skin 1",
+    "theme": "default",
+    "animation": "reading",
+    "accent": "solar",
+    "cutout": false,
+    "src": "./images/persos/skins/solaris-lecture.png",
+    "pixelSrc": "./images/persos/skins/solaris-lecture-pixel.png"
+  },
+  {
+    "id": "louis-virus-hacker",
+    "characterId": "reginald-roi",
+    "characterName": "Louis",
+    "name": "Skin 1",
+    "theme": "virus",
+    "animation": "descend",
+    "accent": "virus",
+    "cutout": true,
+    "src": "./images/persos/skins/louis-virus-hacker.png",
+    "pixelSrc": "./images/persos/skins/louis-virus-hacker-pixel.png"
+  },
+  {
+    "id": "judas-mecha-leon",
+    "characterId": "judas",
+    "characterName": "Judas",
+    "name": "Mecha",
+    "theme": "mecha",
+    "animation": "mecha",
+    "accent": "mecha",
+    "cutout": true,
+    "src": "./images/persos/skins/judas-mecha-leon.png",
+    "pixelSrc": "./images/persos/skins/judas-mecha-leon-pixel.png"
+  }
+]

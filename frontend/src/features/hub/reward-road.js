@@ -1,5 +1,9 @@
 import { addCurrency, createCurrencyIconEl } from "./currency.js";
+import { addDromax } from "./dromax.js";
 import { hasFullUnlock, isCreatorMode } from "./creator-mode.js";
+
+/** Dromax gagnés par trophée (100 trophées ≈ 10 000 Dromax). */
+const DROMAX_PER_TROPHY = 100;
 
 const ROAD_URL = "./data/reward-road.json";
 const STORAGE_TROPHIES = "guerre_trophies";
@@ -34,7 +38,10 @@ export function setTrophies(value) {
 }
 
 export function addTrophies(delta) {
-  return setTrophies(getTrophies() + delta);
+  const d = Math.floor(Number(delta) || 0);
+  const next = setTrophies(getTrophies() + d);
+  if (d) addDromax(d * DROMAX_PER_TROPHY);
+  return next;
 }
 
 function tierState(tier) {

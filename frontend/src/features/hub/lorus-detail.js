@@ -8,6 +8,16 @@ import {
 } from "./lorus-levels.js";
 import { lorusRarityLabel, getLorusRarity } from "./lorus-rarity.js";
 import { formatPortee, formatStatDisplay, getPersoStatsAtLevel } from "./lorus-stats.js";
+import {
+  applySkinCutoutClass,
+  canChangeLorusSkins,
+  getEquippedSkinId,
+  getSkinById,
+  getSkinsForCharacter,
+  resolveLorusDisplaySrc,
+  setEquippedSkin,
+  skinUsesCutout,
+} from "./lorus-skins.js";
 
 let panelEl = null;
 let currentChar = null;
@@ -127,6 +137,90 @@ function syncUpgradeButton(level) {
   );
 }
 
+function paintDetailHero() {
+  const img = document.getElementById("lorus-detail-hero");
+  if (!img || !currentChar) return;
+  const characterId = currentChar.id || currentChar.src;
+  const src = resolveLorusDisplaySrc(currentChar);
+  const skin = getSkinById(getEquippedSkinId(characterId));
+  img.src = src;
+  img.classList.toggle(
+    "lorus-detail-hero--pixel",
+    Boolean(currentChar.pixelSrc && src === currentChar.pixelSrc),
+  );
+  img.classList.remove(
+    "lorus-skin-anim--reading",
+    "lorus-skin-anim--hacker",
+    "lorus-skin-anim--descend",
+    "lorus-skin-anim--shadow",
+    "lorus-skin-anim--look",
+    "lorus-skin-anim--mecha",
+  );
+  if (skin?.animation === "reading") img.classList.add("lorus-skin-anim--reading");
+  if (skin?.animation === "hacker") img.classList.add("lorus-skin-anim--hacker");
+  if (skin?.animation === "shadow") img.classList.add("lorus-skin-anim--shadow");
+  if (skin?.animation === "look") img.classList.add("lorus-skin-anim--look");
+  if (skin?.animation === "mecha") img.classList.add("lorus-skin-anim--mecha");
+  if (skin?.animation === "descend") {
+    img.classList.remove("lorus-skin-anim--descend");
+    void img.offsetWidth;
+    img.classList.add("lorus-skin-anim--descend");
+  }
+  applySkinCutoutClass(img, characterId);
+}
+
+function renderSkinChoices() {
+  const wrap = document.getElementById("lorus-detail-skins");
+  const choices = document.getElementById("lorus-detail-skins-choices");
+  if (!wrap || !choices || !currentChar) return;
+
+  choices.replaceChildren();
+  const characterId = currentChar.id || currentChar.src;
+  const skins = getSkinsForCharacter(characterId);
+  const canChange = canChangeLorusSkins() && currentUnlocked && skins.length > 0;
+
+  wrap.classList.toggle("hidden", !canChange);
+  wrap.hidden = !canChange;
+  if (!canChange) return;
+
+  const equipped = getEquippedSkinId(characterId);
+
+  const addChoice = (label, skinId, thumbSrc) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lorus-detail-skin-opt";
+    const active = (skinId || "") === (equipped || "");
+    btn.classList.toggle("lorus-detail-skin-opt--active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+
+    const im = document.createElement("img");
+    im.src = thumbSrc;
+    im.alt = "";
+    im.width = 64;
+    im.height = 64;
+    im.draggable = false;
+    if (skinId && skinUsesCutout(getSkinById(skinId))) {
+      im.classList.add("lorus-skin-cutout");
+    }
+
+    const lab = document.createElement("span");
+    lab.textContent = label;
+
+    btn.append(im, lab);
+    btn.addEventListener("click", () => {
+      setEquippedSkin(characterId, skinId || null);
+      renderSkinChoices();
+      paintDetailHero();
+    });
+    choices.append(btn);
+  };
+
+  addChoice("Normal", "", currentChar.pixelSrc || currentChar.src || "");
+  for (const skin of skins) {
+    addChoice(skin.name || "Skin", skin.id, skin.pixelSrc || skin.src || "");
+  }
+}
+
 function refreshDetailUi() {
   if (!currentChar) return;
   const id = currentChar.id || currentChar.src;
@@ -136,6 +230,8 @@ function refreshDetailUi() {
   syncStatsUi(displayLevel);
   syncUpgradeButton(displayLevel);
   syncLockedUi();
+  paintDetailHero();
+  renderSkinChoices();
 }
 
 export function closeLorusDetail() {
@@ -163,10 +259,8 @@ export function openLorusDetail(ch, { unlocked = true } = {}) {
   const rarityEl = document.getElementById("lorus-detail-rarity");
   const loreEl = document.getElementById("lorus-detail-lore");
 
-  if (img) {
-    img.src = ch.src || ch.pixelSrc || "";
-    img.classList.toggle("lorus-detail-hero--pixel", Boolean(ch.pixelSrc && img.src === ch.pixelSrc));
-  }
+  paintDetailHero();
+  renderSkinChoices();
   if (nameEl) nameEl.textContent = ch.name || "Lorus";
   if (classeEl) classeEl.textContent = claseLabel(ch.classe);
   if (rarityEl) {
@@ -200,6 +294,7 @@ function onEquip() {
     id: currentChar.id || currentChar.src,
     classe: currentChar.classe,
     src: currentChar.src,
+    pixelSrc: currentChar.pixelSrc,
     name: currentChar.name || "",
   });
   closeLorusDetail();
@@ -230,4 +325,8 @@ export function initLorusDetailUi({ onAfterEquip: afterEquip } = {}) {
   if (upgradeBtn && !upgradeBtn.querySelector(".hub-currency-icon")) {
     upgradeBtn.prepend(createCurrencyIconEl({ small: true }));
   }
+
+  window.addEventListener("guerre-lorus-skin-change", () => {
+    if (currentChar) refreshDetailUi();
+  });
 }

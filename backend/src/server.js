@@ -3,8 +3,17 @@
  */
 import http from "node:http";
 import { WebSocketServer } from "ws";
+import {
+  createGiftCode,
+  loadGiftCodes,
+  normalizeGiftCode,
+  peekGiftCode,
+  persistGiftCodes,
+  redeemGiftCode,
+} from "./gift-codes-store.js";
 
 const PORT = Number(process.env.PORT) || 3000;
+const CREATOR_GIFT_SECRET = String(process.env.CREATOR_GIFT_SECRET || "5555");
 const PRESENCE_TTL_MS = 120_000;
 const REQUEST_TTL_MS = 30 * 60_000;
 
@@ -537,6 +546,57 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (path === "/api/gifts/create" && req.method === "POST") {
+      const body = await readBody(req);
+      const secret = String(body?.secret ?? "").trim();
+      if (secret !== CREATOR_GIFT_SECRET) {
+        send(res, 403, { ok: false, error: "forbidden" });
+        return;
+      }
+      const type = body?.type === "chest" ? "chest" : body?.type === "coins" ? "coins" : null;
+      if (!type) {
+        send(res, 400, { ok: false, error: "invalid_type" });
+        return;
+      }
+      const result = createGiftCode({ type, amount: body?.amount });
+      if (!result.ok) {
+        send(res, 400, result);
+        return;
+      }
+      await persistGiftCodes();
+      send(res, 200, {
+        ok: true,
+        code: result.display,
+        gift: { type: result.gift.type, amount: result.gift.amount },
+      });
+      return;
+    }
+
+    if (path === "/api/gifts/peek" && req.method === "GET") {
+      const raw = url.searchParams.get("code");
+      const result = peekGiftCode(raw);
+      if (!result.ok) {
+        send(res, 200, result);
+        return;
+      }
+      send(res, 200, result);
+      return;
+    }
+
+    if (path === "/api/gifts/redeem" && req.method === "POST") {
+      const body = await readBody(req);
+      const raw = body?.code;
+      const usedBy = String(body?.usedBy || body?.pseudo || "").slice(0, 64);
+      const result = redeemGiftCode(raw, usedBy);
+      if (!result.ok) {
+        send(res, 200, result);
+        return;
+      }
+      await persistGiftCodes();
+      send(res, 200, result);
+      return;
+    }
+
     send(res, 404, { ok: false, error: "not_found" });
   } catch (err) {
     console.error(err);
@@ -563,6 +623,8 @@ wss.on("connection", (ws) => {
   ws.on("close", () => unregisterSocket(ws));
 });
 
-server.listen(PORT, () => {
-  console.log(`[guerre-backend] http://localhost:${PORT}  ws://localhost:${PORT}/ws`);
+await loadGiftCodes();
+const HOST = process.env.HOST || "0.0.0.0";
+server.listen(PORT, HOST, () => {
+  console.log(`[guerre-backend] http://${HOST}:${PORT}  ws://${HOST}:${PORT}/ws`);
 });

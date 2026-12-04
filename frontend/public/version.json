@@ -1,4 +1,11 @@
 {
-  "id": "guerre-v60",
-  "label": "1.0.51"
+  "id": "guerre-v62",
+  "label": "1.0.52",
+  "build": 52,
+  "minBuild": 50,
+  "maintenance": {
+    "active": false,
+    "title": "Maintenance",
+    "message": "On prépare une mise à jour. Reviens dans quelques minutes."
+  }
 }

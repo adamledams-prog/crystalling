@@ -1,5 +1,7 @@
 export const VERSION_URL = "./version.json";
 export const VERSION_KEY = "guerre_app_version";
+export const BUILD_KEY = "guerre_app_build";
+export const PENDING_MAINTENANCE_KEY = "guerre_pending_maintenance";
 const RELOAD_FLAG = "guerre_sync_reloaded";
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -54,6 +56,14 @@ export async function registerAndCheckSw() {
 }
 
 /** true si le JSON distant ne correspond pas à la version enregistrée en local */
+export function storeClientVersion(remote) {
+  if (!remote?.id) return;
+  localStorage.setItem(VERSION_KEY, remote.id);
+  if (remote.build != null) {
+    localStorage.setItem(BUILD_KEY, String(Math.floor(Number(remote.build) || 0)));
+  }
+}
+
 export function isRemoteVersionNewer(remote) {
   if (!remote?.id) return false;
   const local = localStorage.getItem(VERSION_KEY);
@@ -61,18 +71,21 @@ export function isRemoteVersionNewer(remote) {
 }
 
 export async function probeAppUpdate() {
+  const { evaluateVersionState } = await import("./app-maintenance.js");
   const reg = await getSwRegistration();
   if (reg) await reg.update();
 
   const remote = await fetchAppVersion();
-  const versionNewer = isRemoteVersionNewer(remote);
+  const state = evaluateVersionState(remote);
   const waiting = Boolean(reg?.waiting);
 
   return {
-    available: versionNewer || waiting,
+    available: state.kind === "deploy" || state.kind === "server_maintenance" || waiting,
     label: remote?.label || remote?.id || "",
     remoteId: remote?.id || null,
     waiting,
+    state,
+    remote,
   };
 }
 
@@ -83,60 +96,16 @@ export async function clearAppCaches() {
 }
 
 export async function applyAppUpdate() {
-  const reg = await getSwRegistration();
+  const { runDeploymentMaintenance } = await import("./app-maintenance.js");
   const remote = await fetchAppVersion();
-
-  if (reg?.waiting) {
-    reg.waiting.postMessage({ type: "SKIP_WAITING" });
-  }
-
-  if (remote?.id) {
-    localStorage.setItem(VERSION_KEY, remote.id);
-  }
-
-  sessionStorage.removeItem(RELOAD_FLAG);
-
-  await clearAppCaches();
-
-  const reloaded = new Promise((resolve) => {
-    if (!("serviceWorker" in navigator)) {
-      resolve(false);
-      return;
-    }
-    const onChange = () => {
-      resolve(true);
-      location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", onChange, { once: true });
-    setTimeout(() => {
-      navigator.serviceWorker.removeEventListener("controllerchange", onChange);
-      resolve(false);
-    }, 1200);
-  });
-
-  const viaSw = await reloaded;
-  if (!viaSw) location.reload();
+  await runDeploymentMaintenance({ remote });
 }
 
 /**
  * Au démarrage : enregistre la version et recharge une fois si le déploiement a changé.
  */
+/** @deprecated — remplacé par la maintenance au boot */
 export async function syncVersionOnBoot() {
-  const remote = await fetchAppVersion();
-  if (!remote?.id) return false;
-
-  const local = localStorage.getItem(VERSION_KEY);
-  const needsReload = local && local !== remote.id && !sessionStorage.getItem(RELOAD_FLAG);
-
-  localStorage.setItem(VERSION_KEY, remote.id);
-
-  if (needsReload) {
-    sessionStorage.setItem(RELOAD_FLAG, "1");
-    location.reload();
-    return true;
-  }
-
-  sessionStorage.removeItem(RELOAD_FLAG);
   return false;
 }
 
@@ -158,7 +127,18 @@ function setUpdateBannerVisible(show, label) {
 
 async function runUpdateProbe() {
   const state = await probeAppUpdate();
-  setUpdateBannerVisible(state.available, state.label);
+  if (state.state?.kind === "server_maintenance") {
+    const { showServerMaintenance } = await import("./app-maintenance.js");
+    showServerMaintenance(state.state);
+    setUpdateBannerVisible(false);
+    return state;
+  }
+  const deploy = state.state?.kind === "deploy" || state.waiting;
+  setUpdateBannerVisible(deploy, state.label);
+  const text = document.getElementById("update-banner-text");
+  if (text && deploy) {
+    text.textContent = `Maintenance requise (${state.label || "nouvelle version"}) — télécharge et installe le dernier patch.`;
+  }
   return state;
 }
 
@@ -169,7 +149,7 @@ export function initAppUpdateUi() {
   btnApply?.addEventListener("click", async () => {
     btnApply.disabled = true;
     const prev = btnApply.textContent;
-    btnApply.textContent = "Mise à jour…";
+    btnApply.textContent = "Maintenance…";
     try {
       await registerAndCheckSw();
       await applyAppUpdate();

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0a0a0a" />
     <meta name="description" content="Guerre — installe l'application et joue en duel." />
+    <meta name="guerre-app-id" content="guerre-v62" />
     <title>Guerre</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icons/icon-192.png" type="image/png" />
@@ -37,6 +38,44 @@
           });
         });
       })();
+      (function () {
+        if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+        fetch("./version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .then(function (v) {
+            if (!v || !v.id) return;
+            if (v.maintenance && v.maintenance.active) {
+              document.documentElement.classList.add("guerre-server-maintenance");
+              var screen = document.getElementById("server-maintenance-screen");
+              if (screen) {
+                screen.hidden = false;
+                screen.removeAttribute("hidden");
+              }
+              var t = document.getElementById("server-maintenance-title");
+              var m = document.getElementById("server-maintenance-message");
+              if (t) t.textContent = v.maintenance.title || "Maintenance";
+              if (m) {
+                m.textContent =
+                  v.maintenance.message ||
+                  "Le jeu est en maintenance. Réessaie dans quelques minutes.";
+              }
+            }
+            try {
+              var meta = document.querySelector('meta[name="guerre-app-id"]');
+              var bundled = meta && meta.getAttribute("content");
+              if (bundled && bundled !== v.id) {
+                sessionStorage.setItem("guerre_pending_maintenance", "1");
+              }
+              var localVer = localStorage.getItem("guerre_app_version");
+              if (localVer && localVer !== v.id) {
+                sessionStorage.setItem("guerre_pending_maintenance", "1");
+              }
+            } catch (e) {}
+          })
+          .catch(function () {});
+      })();
       window.__guerreContinueBrowser = function (ev) {
         if (ev) ev.preventDefault();
         try {
@@ -60,10 +99,29 @@
       aria-busy="true"
     >
       <div class="sync-bar-dock">
+        <h2 id="sync-title" class="sync-title" hidden>Chargement</h2>
+        <p id="sync-phase" class="sync-phase" hidden></p>
         <p id="sync-pct" class="sync-pct">0%</p>
         <div class="sync-bar-track">
           <div id="sync-bar-fill" class="sync-bar-fill"></div>
         </div>
+      </div>
+    </div>
+
+    <div
+      id="server-maintenance-screen"
+      class="server-maintenance-screen"
+      hidden
+      aria-live="polite"
+      aria-label="Maintenance serveur"
+    >
+      <div class="server-maintenance-card">
+        <img class="server-maintenance-logo" src="icons/logo.png" width="96" height="96" alt="" />
+        <h1 id="server-maintenance-title" class="server-maintenance-title">Maintenance</h1>
+        <p id="server-maintenance-message" class="server-maintenance-message">
+          Le jeu est en maintenance. Réessaie dans quelques minutes.
+        </p>
+        <p class="server-maintenance-hint">Tu peux fermer et rouvrir l’app plus tard.</p>
       </div>
     </div>
 
@@ -188,10 +246,10 @@
           hidden
         >
           <p id="update-banner-text" class="update-banner-text">
-            Nouvelle version disponible — récupère les derniers changements.
+            Maintenance requise — installe la dernière version du jeu.
           </p>
           <button type="button" class="update-banner-btn" id="btn-apply-update">
-            Mettre à jour
+            Lancer la maintenance
           </button>
         </div>
 
@@ -264,6 +322,25 @@
                   <span class="hub-key-count" id="hub-key-lorus-count">0</span>
                 </button>
               </div>
+              <button
+                type="button"
+                class="hub-nav-btn hub-nav-btn--dromax"
+                id="btn-dromax"
+                aria-haspopup="dialog"
+                aria-controls="dromax-panel"
+              >
+                Dromax
+                <span class="hub-nav-btn--dromax-meta" id="btn-dromax-meta" aria-hidden="true">0</span>
+              </button>
+              <button
+                type="button"
+                class="hub-nav-btn hub-nav-btn--dromax-debug hidden"
+                id="btn-creator-dromax"
+                hidden
+                aria-label="Ajouter 2000 Dromax (mode créateur)"
+              >
+                +2000 Dromax
+              </button>
               <div class="hub-nav-pair" role="group" aria-label="Code et réinitialisation">
                 <button type="button" class="hub-nav-btn hub-nav-btn--code" data-open-code id="btn-code">Code</button>
                 <button
@@ -282,6 +359,24 @@
                   aria-label="Coffre à butin créateur"
                 >
                   Boîte
+                </button>
+                <button
+                  type="button"
+                  class="hub-nav-btn hub-nav-btn--gift hidden"
+                  id="btn-creator-gift"
+                  hidden
+                  aria-label="Créer un code cadeau"
+                >
+                  Cadeau
+                </button>
+                <button
+                  type="button"
+                  class="hub-nav-btn hub-nav-btn--skin hidden"
+                  id="btn-creator-skin"
+                  hidden
+                  aria-label="Voir les skins"
+                >
+                  Skin
                 </button>
               </div>
               <button type="button" class="hub-nav-btn hub-nav-btn--exit hidden" id="btn-creator-exit" hidden>
@@ -556,6 +651,102 @@
     </div>
 
     <article
+      class="skins-panel hidden"
+      id="skins-panel"
+      role="dialog"
+      aria-labelledby="skins-title"
+      aria-modal="true"
+      hidden
+    >
+      <div class="skins-scene-host" id="skins-scene-host" aria-hidden="true">
+        <div class="skins-scene">
+          <div class="skins-scene__glow"></div>
+          <div class="skins-scene__dust" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="skins-backdrop" id="skins-backdrop" tabindex="-1" aria-hidden="true"></div>
+      <div class="skins-sheet" id="skins-sheet">
+        <header class="skins-head">
+          <p class="skins-kicker">Créateur</p>
+          <h2 id="skins-title">Skins</h2>
+          <p class="skins-sub">Aperçu créateur</p>
+          <button type="button" class="skins-close" id="skins-close" aria-label="Fermer">×</button>
+        </header>
+        <div class="skins-body" id="skins-body">
+          <ul class="skins-grid" id="skins-grid" role="list"></ul>
+          <p id="skins-empty" class="skins-empty hidden" hidden>Aucun skin pour l’instant.</p>
+          <section
+            class="skins-detail hidden"
+            id="skins-detail"
+            hidden
+            aria-label="Détail du skin"
+          >
+            <button type="button" class="skins-detail-back" id="skins-detail-back">← Galerie</button>
+            <div class="skins-detail-stage" id="skins-detail-stage">
+              <div class="skins-detail-hero" id="skins-detail-hero"></div>
+              <div class="skins-detail-fx" aria-hidden="true">
+                <span class="skins-detail-page skins-detail-page--1"></span>
+                <span class="skins-detail-page skins-detail-page--2"></span>
+                <span class="skins-detail-page skins-detail-page--3"></span>
+              </div>
+            </div>
+            <h3 class="skins-detail-name" id="skins-detail-name"></h3>
+            <button type="button" class="skins-detail-equip" id="skins-detail-equip">Équiper</button>
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <article
+      class="dromax-panel hidden"
+      id="dromax-panel"
+      role="dialog"
+      aria-labelledby="dromax-title"
+      aria-modal="true"
+      hidden
+    >
+      <div class="dromax-scene-host" id="dromax-scene-host" aria-hidden="true"></div>
+      <div class="dromax-backdrop" id="dromax-backdrop" tabindex="-1" aria-hidden="true"></div>
+      <div class="dromax-sheet">
+        <header class="dromax-pick-hero hidden" id="dromax-pick-hero" hidden aria-live="polite">
+          <p class="dromax-pick-hero__badge">10 000 DROMAX</p>
+          <p class="dromax-pick-hero__title">Choisis ton Lorus !</p>
+        </header>
+        <header class="dromax-head">
+          <h2 id="dromax-title">Dromax</h2>
+          <p class="dromax-sub">Débloque un personnage au choix à 10 000 Dromax</p>
+          <button type="button" class="dromax-close" id="dromax-close" aria-label="Fermer">×</button>
+        </header>
+        <section class="dromax-progress" aria-label="Progression Dromax">
+          <div class="dromax-progress__track">
+            <div class="dromax-progress__fill" id="dromax-progress-fill"></div>
+          </div>
+          <span class="dromax-progress__label" id="dromax-progress-label">0 / 10 000</span>
+        </section>
+        <p class="dromax-unlock-hint" id="dromax-unlock-hint"></p>
+        <div class="dromax-roster" id="dromax-roster" role="list" aria-label="Personnages"></div>
+        <div
+          class="dromax-confirm hidden"
+          id="dromax-confirm"
+          hidden
+          role="group"
+          aria-label="Confirmer le déblocage"
+        >
+          <p class="dromax-confirm__text" id="dromax-confirm-text"></p>
+          <div class="dromax-confirm__actions">
+            <button type="button" class="dromax-confirm__btn dromax-confirm__btn--yes" id="dromax-confirm-yes">
+              Débloquer
+            </button>
+            <button type="button" class="dromax-confirm__btn dromax-confirm__btn--no" id="dromax-confirm-no">
+              Annuler
+            </button>
+          </div>
+        </div>
+        <p id="dromax-toast" class="dromax-toast hidden" role="status" aria-live="polite" hidden></p>
+      </div>
+    </article>
+
+    <article
       class="lorus-panel hidden"
       id="lorus-panel"
       role="dialog"
@@ -679,6 +870,15 @@
           </aside>
         </div>
         <footer class="lorus-detail-foot">
+          <div
+            class="lorus-detail-skins hidden"
+            id="lorus-detail-skins"
+            hidden
+            role="group"
+            aria-label="Choix d’apparence"
+          >
+            <div class="lorus-detail-skins__choices" id="lorus-detail-skins-choices"></div>
+          </div>
           <button type="button" class="lorus-detail-equip" id="lorus-detail-equip">Équiper</button>
         </footer>
       </div>
@@ -978,8 +1178,8 @@
       <div class="lorus-backdrop" id="code-backdrop" tabindex="-1" aria-hidden="true"></div>
       <div class="lorus-sheet code-sheet">
         <header class="lorus-head">
-          <h2 id="code-title">Code d'accès</h2>
-          <p class="lorus-sub">Entre le code créateur</p>
+          <h2 id="code-title">Code</h2>
+          <p class="lorus-sub">Créateur ou cadeau à usage unique</p>
           <button type="button" class="lorus-close" id="code-close" aria-label="Fermer">×</button>
         </header>
         <form id="code-form" class="code-form" autocomplete="off">
@@ -989,13 +1189,80 @@
             inputmode="numeric"
             id="code-input"
             class="code-input"
-            maxlength="8"
+            maxlength="4"
             placeholder="••••"
             autocomplete="off"
           />
           <p class="code-hint hidden" id="code-hint" role="alert"></p>
           <button type="submit" class="profile-save code-submit">Valider</button>
         </form>
+      </div>
+    </article>
+
+    <article
+      class="lorus-panel code-panel gift-panel hidden"
+      id="creator-gift-panel"
+      role="dialog"
+      aria-labelledby="creator-gift-title"
+      aria-modal="true"
+      hidden
+    >
+      <div class="lorus-backdrop" id="creator-gift-backdrop" tabindex="-1" aria-hidden="true"></div>
+      <div class="lorus-sheet code-sheet gift-sheet">
+        <header class="lorus-head">
+          <h2 id="creator-gift-title">Code cadeau</h2>
+          <p class="lorus-sub">Pièces ou boîtes — usage unique dans le jeu</p>
+          <button type="button" class="lorus-close" id="creator-gift-close" aria-label="Fermer">×</button>
+        </header>
+        <div class="gift-step" id="creator-gift-step-type">
+          <p class="gift-step-lead">Que veux-tu offrir ?</p>
+          <div class="gift-type-row gift-type-row--pick" role="group" aria-label="Type de cadeau">
+            <button type="button" class="gift-pick-btn" id="creator-gift-pick-coins" aria-label="Pièces">
+              <span class="gift-pick-icon-wrap" id="creator-gift-pick-coins-icon" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="gift-pick-btn gift-pick-btn--chest" id="creator-gift-pick-chest" aria-label="Boîtes">
+              <img
+                class="gift-pick-chest-img"
+                src="./images/creator-chest.png"
+                alt=""
+                width="96"
+                height="96"
+                draggable="false"
+              />
+            </button>
+          </div>
+        </div>
+        <div class="gift-step gift-step--detail hidden" id="creator-gift-step-detail" hidden>
+          <form id="creator-gift-form" class="code-form gift-form" autocomplete="off">
+            <div class="gift-detail-head">
+              <button type="button" class="gift-back-btn" id="creator-gift-back" aria-label="Retour">← Retour</button>
+              <span class="gift-type-badge" id="creator-gift-type-badge" data-gift-type="coins">
+                <span id="creator-gift-type-badge-icon" aria-hidden="true"></span>
+              </span>
+            </div>
+            <label class="gift-amount-label" for="creator-gift-amount">Quantité</label>
+            <input
+              type="number"
+              id="creator-gift-amount"
+              class="gift-amount-input"
+              min="1"
+              max="999999"
+              value="100"
+              inputmode="numeric"
+            />
+            <div class="gift-preview" id="creator-gift-preview" aria-live="polite">
+              <span class="gift-preview-amount" id="creator-gift-preview-amount">100</span>
+              <span class="gift-preview-icon" id="creator-gift-preview-icon" aria-hidden="true"></span>
+            </div>
+            <p class="code-hint hidden" id="creator-gift-hint" role="alert"></p>
+            <button type="submit" class="profile-save code-submit">Générer le code</button>
+          </form>
+        </div>
+        <div class="gift-step gift-step--code hidden" id="creator-gift-step-code" hidden>
+          <p class="gift-code-only" id="creator-gift-code-out" aria-live="polite"></p>
+          <p class="gift-code-only-hint">Touche le code pour copier</p>
+          <button type="button" class="gift-back-btn gift-code-new" id="creator-gift-new">Nouveau cadeau</button>
+        </div>
       </div>
     </article>
 

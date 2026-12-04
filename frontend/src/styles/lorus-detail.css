@@ -122,6 +122,49 @@ body.lorus-detail-open {
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
 }
 
+.lorus-detail-hero.lorus-skin-cutout {
+  background: transparent;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.lorus-detail-hero.lorus-skin-anim--reading {
+  animation: skin-reading-idle 2.6s ease-in-out infinite;
+  transform-origin: 55% 70%;
+}
+
+.lorus-detail-hero.lorus-skin-anim--hacker {
+  animation: skin-hacker-glitch 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgba(57, 255, 140, 0.4));
+}
+
+.lorus-detail-hero.lorus-skin-anim--descend {
+  opacity: 0;
+  transform: translateY(-120%);
+  animation: skin-descend-drop 0.75s cubic-bezier(0.22, 1.05, 0.36, 1) 2s forwards;
+}
+
+.lorus-detail-hero.lorus-skin-anim--shadow {
+  animation: skin-shadow-blink 1.8s ease-in-out infinite;
+}
+
+.lorus-detail-hero.lorus-skin-anim--look {
+  animation: skin-look-aside 2.5s ease-in-out infinite;
+  transform-origin: 45% 40%;
+}
+
+.lorus-detail-hero.lorus-skin-anim--mecha {
+  animation: skin-mecha-servo 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgba(255, 130, 48, 0.45));
+}
+
+.hub-slot-char.lorus-skin-cutout,
+.lorus-card-img.lorus-skin-cutout {
+  object-fit: contain;
+  background: transparent;
+}
+
 .lorus-detail-hero--pixel {
   image-rendering: pixelated;
 }
@@ -253,11 +296,48 @@ body.lorus-detail-open {
 
 .lorus-detail-foot {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
   flex-shrink: 0;
   padding-top: 0.35rem;
+}
+
+.lorus-detail-skins__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+}
+
+.lorus-detail-skin-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 4.5rem;
+  padding: 0.35rem 0.4rem 0.45rem;
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--cream);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(143, 184, 171, 0.35);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.lorus-detail-skin-opt img {
+  width: 3.25rem;
+  height: 3.25rem;
+  object-fit: cover;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.lorus-detail-skin-opt--active {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(232, 197, 71, 0.35);
 }
 
 .lorus-detail-stats {

@@ -23,9 +23,11 @@ export const ACCOUNT_STORAGE_KEYS = [
   "guerre_friend_code",
   "guerre_friends",
   "guerre_trophies",
+  "guerre_dromax",
   "guerre_rewards_claimed",
   "guerre_hub_roster",
   "guerre_lorus_levels",
+  "guerre_lorus_equipped_skins",
 ];
 
 function newAccountId() {

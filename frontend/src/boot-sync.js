@@ -1,4 +1,10 @@
-import { registerAndCheckSw, syncVersionOnBoot } from "./app-update.js";
+import {
+  probeMaintenanceOnBoot,
+  runDeploymentMaintenance,
+  showServerMaintenance,
+  initMaintenanceUi,
+} from "./app-maintenance.js";
+import { fetchAppVersion, storeClientVersion } from "./app-update.js";
 import { queueLaunchFanfareAfterBoot } from "./audio/launch-fanfare.js";
 import { applyLoadScreenVariant } from "./load-screen-pick.js";
 
@@ -41,17 +47,20 @@ async function warmCaches() {
   );
 }
 
-async function runBootTasks() {
-  await registerAndCheckSw();
-  const reloaded = await syncVersionOnBoot();
-  if (reloaded) return true;
-  await warmCaches();
-  return false;
-}
-
 export async function runBootSync() {
   initSyncUi();
+  initMaintenanceUi();
   document.body.classList.add("boot-loading");
+
+  const early = await probeMaintenanceOnBoot();
+  if (early.state.kind === "server_maintenance") {
+    showServerMaintenance(early.state);
+    return;
+  }
+  if (early.state.kind === "deploy") {
+    await runDeploymentMaintenance({ remote: early.remote });
+    return;
+  }
 
   const t0 = performance.now();
   let rafId = 0;
@@ -64,11 +73,12 @@ export async function runBootSync() {
   };
   rafId = requestAnimationFrame(tick);
 
-  const [reloaded] = await Promise.all([runBootTasks(), wait(BOOT_MS)]);
+  await Promise.all([warmCaches(), wait(BOOT_MS)]);
 
   cancelAnimationFrame(rafId);
 
-  if (reloaded) return;
+  const remote = await fetchAppVersion();
+  if (remote) storeClientVersion(remote);
 
   setSyncProgress(100);
   await wait(80);
