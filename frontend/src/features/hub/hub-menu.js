@@ -20,6 +20,15 @@ export function closeHubMenu() {
   setHubMenuOpen(false);
 }
 
+export function openHubMenu() {
+  setHubMenuOpen(true);
+}
+
+export function isHubMenuOpen() {
+  const panel = document.getElementById("hub-menu-panel");
+  return Boolean(panel && !panel.hidden);
+}
+
 export function initHubMenuUi() {
   const toggle = document.getElementById("btn-hub-menu");
   const panel = document.getElementById("hub-menu-panel");

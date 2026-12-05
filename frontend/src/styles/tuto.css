@@ -1,0 +1,384 @@
+.hub-tuto {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.hub-tuto--on {
+  opacity: 1;
+}
+
+.hub-tuto--paused {
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+/* Profil / panneaux ouverts : ne plus bloquer les clics malgré body.hub-tuto-open */
+body.hub-tuto-open .hub-tuto--paused .hub-tuto__shield,
+body.hub-tuto-open .hub-tuto--paused .hub-tuto__skip {
+  pointer-events: none;
+}
+
+.hub-tuto__veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  backdrop-filter: blur(12px) saturate(0.82) brightness(0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(0.82) brightness(0.78);
+  background: rgba(6, 10, 18, 0.22);
+}
+
+.hub-tuto__ring,
+.hub-tuto__ring * {
+  pointer-events: none;
+}
+
+.hub-tuto__ring {
+  position: fixed;
+  z-index: 1;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px rgba(120, 170, 255, 0.85),
+    0 0 22px rgba(79, 140, 255, 0.45);
+  animation: hub-tuto-ring-pulse 1.6s ease-in-out infinite;
+}
+
+.hub-tuto--touch .hub-tuto__ring {
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 3px rgba(120, 170, 255, 0.9),
+    0 0 26px rgba(79, 140, 255, 0.5);
+}
+
+.hub-tuto__tap-cue {
+  position: absolute;
+  right: -4px;
+  bottom: -12px;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  background: rgba(14, 22, 38, 0.88);
+  border: 1px solid rgba(120, 170, 255, 0.65);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: hub-tuto-tap-bounce 1.35s ease-in-out infinite;
+}
+
+.hub-tuto--touch.hub-tuto--compact .hub-tuto__tap-cue {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+@keyframes hub-tuto-tap-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(3px) scale(0.94);
+  }
+}
+
+@keyframes hub-tuto-ring-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(120, 170, 255, 0.85),
+      0 0 18px rgba(79, 140, 255, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(160, 200, 255, 1),
+      0 0 28px rgba(79, 140, 255, 0.55);
+  }
+}
+
+.hub-tuto__shields {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hub-tuto__shield {
+  position: fixed;
+  pointer-events: auto;
+  background: transparent;
+  cursor: default;
+}
+
+.hub-tuto__hint {
+  position: fixed;
+  z-index: 3;
+  max-width: min(92vw, 300px);
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(14, 22, 38, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  color: #e8eefc;
+}
+
+.hub-tuto__hint--center {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Téléphone / petit écran : consigne en bas, lisible au pouce */
+.hub-tuto__hint--dock {
+  left: max(0.65rem, env(safe-area-inset-left));
+  right: max(0.65rem, env(safe-area-inset-right));
+  bottom: max(3.35rem, calc(env(safe-area-inset-bottom) + 2.85rem));
+  top: auto;
+  max-width: none;
+  padding: 0.75rem 0.9rem;
+}
+
+.hub-tuto__hint--side-left,
+.hub-tuto__hint--side-right {
+  max-width: min(280px, 38vw);
+}
+
+.hub-tuto__hint-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.hub-tuto__hint-text strong {
+  color: #fff;
+  font-weight: 650;
+}
+
+.hub-tuto__skip {
+  position: fixed;
+  z-index: 4;
+  right: max(0.65rem, env(safe-area-inset-right));
+  bottom: max(0.65rem, env(safe-area-inset-bottom));
+  pointer-events: auto;
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.45rem 0.7rem;
+  min-height: 2.5rem;
+  min-width: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 16, 28, 0.75);
+  color: rgba(232, 238, 252, 0.8);
+  cursor: pointer;
+}
+
+.hub-tuto__skip:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.hub-tuto__skip:focus-visible {
+  outline: 2px solid #8fb8ff;
+  outline-offset: 2px;
+}
+
+body.hub-tuto-open {
+  overflow: hidden;
+}
+
+/* Laisse passer les clics dans le « trou » : seuls les boucliers + Passer interceptent. */
+body.hub-tuto-open .hub-tuto {
+  pointer-events: none;
+}
+
+body.hub-tuto-open .hub-tuto__shield,
+body.hub-tuto-open .hub-tuto__skip {
+  pointer-events: auto;
+}
+
+body.hub-tuto-open .hub-tuto-target-active {
+  position: relative;
+  z-index: 11950;
+}
+
+/* Menu hub au-dessus du tapis pendant l’étape Lorus (trou tuto visible) */
+body.hub-tuto-open.hub-menu-open .hub-menu-backdrop:not([hidden]) {
+  z-index: 11985;
+}
+
+body.hub-tuto-open.hub-menu-open #hub-menu-panel:not([hidden]) {
+  z-index: 11990;
+}
+
+/* PC large : texte un peu plus aéré */
+@media (pointer: fine) and (min-width: 900px) {
+  .hub-tuto__hint {
+    padding: 0.85rem 1rem;
+  }
+
+  .hub-tuto__hint-text {
+    font-size: 0.95rem;
+  }
+
+  .hub-tuto__tap-cue {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .hub-tuto__hint--dock {
+    bottom: max(2.65rem, calc(env(safe-area-inset-bottom) + 2.1rem));
+    padding: 0.55rem 0.75rem;
+  }
+
+  .hub-tuto__hint-text {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .hub-tuto__skip {
+    font-size: 0.72rem;
+    min-height: 2.15rem;
+    padding: 0.35rem 0.6rem;
+  }
+
+  .hub-tuto__veil {
+    backdrop-filter: blur(9px) saturate(0.82) brightness(0.78);
+    -webkit-backdrop-filter: blur(9px) saturate(0.82) brightness(0.78);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 480px) {
+  .hub-tuto__hint--dock {
+    bottom: max(3.75rem, calc(env(safe-area-inset-bottom) + 3.1rem));
+  }
+}
+
+/* Onboarding (pseudo) : zones tactiles confortables sur mobile */
+@media (pointer: coarse), (max-width: 520px) {
+  body.mode-onboarding .tuto-form input {
+    font-size: 16px;
+    min-height: 3rem;
+    padding: 0.9rem 1rem;
+  }
+
+  body.mode-onboarding .tuto-form .btn-install {
+    min-height: 3rem;
+  }
+
+  body.mode-onboarding .onboarding-continue-fixed {
+    min-height: 2.75rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-tuto,
+  .hub-tuto__ring {
+    transition: none;
+    animation: none;
+  }
+
+  .hub-tuto__tap-cue {
+    animation: none;
+  }
+}
+
+/* --- Tutoriel : cadenas qui sautent (Solaris, Louis, Gorgia) --- */
+
+.lorus-panel--tuto-reveal .lorus-card {
+  pointer-events: none;
+}
+
+.lorus-panel--tuto-reveal .lorus-close {
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.lorus-panel--tuto-reveal-compact .lorus-card-lock {
+  font-size: 1.1rem;
+}
+
+.lorus-panel--tuto-reveal-touch .lorus-card-lock--pop {
+  animation-duration: 0.68s;
+}
+
+.lorus-card-lock--pop {
+  animation: lorus-lock-pop 0.62s cubic-bezier(0.34, 1.45, 0.64, 1) forwards;
+}
+
+@keyframes lorus-lock-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  35% {
+    transform: translate(-50%, -72%) scale(1.25) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -130%) scale(0.2) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+.lorus-card--unlock-flash {
+  animation: lorus-card-unlock-flash 0.72s ease-out;
+}
+
+@keyframes lorus-card-unlock-flash {
+  0% {
+    filter: grayscale(0.65) brightness(0.72);
+    border-color: rgba(120, 130, 140, 0.35);
+  }
+  45% {
+    filter: grayscale(0) brightness(1.12);
+    border-color: rgba(255, 215, 140, 0.75);
+    box-shadow: 0 0 22px rgba(255, 198, 90, 0.45);
+  }
+  100% {
+    filter: none;
+    border-color: inherit;
+    box-shadow: inherit;
+  }
+}
+
+.lorus-card-unlock-burst {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 220, 130, 0);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.lorus-card-unlock-burst--on {
+  animation: lorus-unlock-burst 0.55s ease-out forwards;
+}
+
+@keyframes lorus-unlock-burst {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+    border-color: rgba(255, 220, 130, 0.85);
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+    border-color: rgba(255, 220, 130, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lorus-card-lock--pop,
+  .lorus-card--unlock-flash,
+  .lorus-card-unlock-burst--on {
+    animation-duration: 0.12s;
+  }
+}

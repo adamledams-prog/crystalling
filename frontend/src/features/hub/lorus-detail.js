@@ -19,8 +19,10 @@ import {
   ensureSkinsCatalog,
   getSkinsForCharacter,
   getUnlockedSkinsForCharacter,
+  isSkinUnlocked,
   resolveLorusDisplaySrc,
   setEquippedSkin,
+  skinUsesCutout,
 } from "./lorus-skins.js";
 
 let panelEl = null;
@@ -147,10 +149,9 @@ function paintDetailHero() {
   const src = resolveLorusDisplaySrc(currentChar);
   const skin = getEquippedSkinForCharacter(characterId);
   img.src = src;
-  img.classList.toggle(
-    "lorus-detail-hero--pixel",
-    Boolean(currentChar.pixelSrc && src === currentChar.pixelSrc),
-  );
+  const basePixel = Boolean(currentChar.pixelSrc && src === currentChar.pixelSrc);
+  const skinPixel = Boolean(skin?.pixelSrc && src === skin.pixelSrc);
+  img.classList.toggle("lorus-detail-hero--pixel", skin ? skinPixel : basePixel);
   img.classList.remove(
     "lorus-skin-anim--reading",
     "lorus-skin-anim--hacker",
@@ -194,22 +195,27 @@ function renderSkinChoices() {
 
   choices.replaceChildren();
   const characterId = canonicalCharacterId(currentChar);
-  const skins = getSkinsForCharacter(characterId);
+  const catalogSkins = getSkinsForCharacter(characterId);
   const unlockedSkins = getUnlockedSkinsForCharacter(characterId);
   const creatorAll = canChangeLorusSkins();
-  const canChange = creatorAll ? skins.length > 0 : unlockedSkins.length > 0;
+  const hasPicker = creatorAll ? catalogSkins.length > 0 : unlockedSkins.length > 0;
 
-  wrap.classList.toggle("hidden", !canChange);
-  wrap.hidden = !canChange;
-  if (!canChange) return;
+  wrap.classList.toggle("hidden", !hasPicker);
+  wrap.hidden = !hasPicker;
+  if (!hasPicker) return;
 
-  const addChoice = (label, skinId, thumbSrc) => {
+  const addChoice = (label, skinId, thumbSrc, { unlocked = true } = {}) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lorus-detail-skin-opt";
     const active = isEquippedSkin(characterId, skinId || "");
     btn.classList.toggle("lorus-detail-skin-opt--active", active);
+    btn.classList.toggle("lorus-detail-skin-opt--locked", Boolean(skinId && !unlocked));
     btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.disabled = Boolean(skinId && !unlocked);
+
+    const frame = document.createElement("div");
+    frame.className = "lorus-detail-skin-opt__frame";
 
     const im = document.createElement("img");
     im.src = thumbSrc;
@@ -217,15 +223,39 @@ function renderSkinChoices() {
     im.width = 64;
     im.height = 64;
     im.draggable = false;
-    if (skinId) applySkinAccentToElement(im, getSkinById(skinId));
+    const skinMeta = skinId ? getSkinById(skinId) : null;
+    if (skinMeta) {
+      applySkinAccentToElement(im, skinMeta);
+      im.classList.toggle("lorus-skin-cutout", skinUsesCutout(skinMeta));
+    }
+    frame.append(im);
+    if (skinId && !unlocked) {
+      const lock = document.createElement("span");
+      lock.className = "lorus-detail-skin-opt__lock";
+      lock.setAttribute("aria-hidden", "true");
+      lock.textContent = "🔒";
+      frame.append(lock);
+    }
 
     const lab = document.createElement("span");
     lab.textContent = label;
 
-    btn.append(im, lab);
+    const equipHint = skinId
+      ? unlocked
+        ? active
+          ? "Équipé"
+          : `Équiper ${label}`
+        : `${label} — non débloqué`
+      : active
+        ? "Apparence classique équipée"
+        : "Équiper l’apparence classique";
+    btn.setAttribute("aria-label", equipHint);
+
+    btn.append(frame, lab);
     btn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (skinId && !unlocked) return;
       const ok = setEquippedSkin(characterId, skinId || null);
       if (!ok && skinId) btn.classList.add("lorus-detail-skin-opt--denied");
       renderSkinChoices();
@@ -237,10 +267,19 @@ function renderSkinChoices() {
     choices.append(btn);
   };
 
-  addChoice("Normal", "", currentChar.pixelSrc || currentChar.src || "");
-  const list = creatorAll ? skins : unlockedSkins;
-  for (const skin of list) {
-    addChoice(skin.name || "Skin", skin.id, skin.pixelSrc || skin.src || "");
+  addChoice("Normal", "", currentChar.pixelSrc || currentChar.src || "", { unlocked: true });
+
+  if (creatorAll) {
+    for (const skin of catalogSkins) {
+      addChoice(skin.name || "Skin", skin.id, skin.pixelSrc || skin.src || "", {
+        unlocked: isSkinUnlocked(skin.id),
+      });
+    }
+    return;
+  }
+
+  for (const skin of unlockedSkins) {
+    addChoice(skin.name || "Skin", skin.id, skin.pixelSrc || skin.src || "", { unlocked: true });
   }
 }
 

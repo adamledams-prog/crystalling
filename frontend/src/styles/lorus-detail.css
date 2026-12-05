@@ -456,6 +456,16 @@ body.lorus-detail-open {
   padding-top: 0.35rem;
 }
 
+.lorus-detail-skins__label {
+  margin: 0 0 0.35rem;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: rgba(244, 240, 230, 0.78);
+}
+
 .lorus-detail-skins__choices {
   display: flex;
   flex-wrap: wrap;
@@ -480,12 +490,42 @@ body.lorus-detail-open {
   cursor: pointer;
 }
 
+.lorus-detail-skin-opt__frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
 .lorus-detail-skin-opt img {
   width: 3.25rem;
   height: 3.25rem;
   object-fit: cover;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.25);
+}
+
+.lorus-detail-skin-opt img.lorus-skin-cutout {
+  object-fit: contain;
+  background: transparent;
+}
+
+.lorus-detail-skin-opt__lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+}
+
+.lorus-detail-skin-opt--locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lorus-detail-skin-opt--locked:not(:disabled) {
+  cursor: not-allowed;
 }
 
 .lorus-detail-skin-opt--active {

@@ -678,7 +678,7 @@ export function initProfileUi() {
   els.saveBtn = document.getElementById("profile-save");
   els.hubMini = document.getElementById("hub-mini-card");
 
-  document.getElementById("hub-profile")?.addEventListener("click", () => {
+  document.getElementById("hub-profile-zone")?.addEventListener("click", () => {
     openProfilePanel();
   });
 

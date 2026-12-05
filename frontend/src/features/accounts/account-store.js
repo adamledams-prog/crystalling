@@ -16,6 +16,8 @@ export const ACCOUNT_STORAGE_KEYS = [
   "guerre_unlocked_lorus",
   "guerre_unlocked_cards",
   "guerre_starter_reveal_done",
+  "guerre_hub_tuto_done",
+  "guerre_lorus_tuto_reveal_done",
   "guerre_shop_card_keys",
   "guerre_shop_lorus_keys",
   "guerre_star_points",

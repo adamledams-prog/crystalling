@@ -40,7 +40,14 @@ import {
 } from "./features/lorus/lorus-catalog.js";
 import { setEquippedCardId } from "./features/profile/profile-store.js";
 import { updateHubCurrencyDisplay } from "./features/hub/currency.js";
-import { playStarterRevealIfNeeded } from "./features/hub/starter-reveal.js";
+import { markStarterRevealDoneIfNeeded } from "./features/hub/starter-reveal.js";
+import { migrateHubTutoFromLegacyReveal } from "./features/tuto/tuto-store.js";
+import { replayHubTuto, runHubTutoIfNeeded } from "./features/tuto/tuto-hub.js";
+import {
+  isLorusUnlockRevealPlaying,
+  playLorusUnlockRevealIfNeeded,
+  shouldForceLorusGridLocked,
+} from "./features/tuto/lorus-unlock-reveal.js";
 import { closeProfilePanel, refreshProfileUnlocks } from "./features/profile/profile.js";
 import {
   initPlatineUi,
@@ -128,7 +135,7 @@ const MSG = {
   tutoPseudo:
     "Parfait, écris ton <strong>pseudo</strong> — c'est comme ça que les autres te verront.",
   tutoPseudoOk: (name) =>
-    `Nickel, <strong>${escapeHtml(name)}</strong> ! Bienvenue dans l'arène. Tourne en paysage et invite un ami via <strong>Amis</strong> pour une partie.`,
+    `Nickel, <strong>${escapeHtml(name)}</strong> ! On t’explique le hub juste après.`,
   tutoWelcomeBack: (name) =>
     `Re-bienvenue <strong>${escapeHtml(name)}</strong> !`,
   newAccountPseudo:
@@ -242,7 +249,8 @@ async function handleCreatorReset() {
   clearHubCharacter();
   updateHubCurrencyDisplay();
   refreshDromaxUi();
-  await playStarterRevealIfNeeded();
+  await markStarterRevealDoneIfNeeded();
+  await runHubTutoIfNeeded();
 }
 
 function isIos() {
@@ -478,7 +486,8 @@ async function showHomeScreen() {
   ensureSocialPresenceLoop();
   startPartyInviteLoop();
   syncHubPartyRoomButton();
-  await playStarterRevealIfNeeded();
+  await markStarterRevealDoneIfNeeded();
+  await runHubTutoIfNeeded();
 }
 
 function showOnboardingScreen() {
@@ -535,10 +544,13 @@ function renderLorusGrid() {
     const lorusId = ch.id || ch.src;
     const catalogIndex = catalogPersos().findIndex((p) => (p.id || p.src) === lorusId);
     const unlocked = isLorusUnlocked(lorusId, catalogIndex);
+    const showLocked = shouldForceLorusGridLocked() ? true : !unlocked;
+    const showUnlockedUi = !showLocked;
 
     const li = document.createElement("li");
     li.className = "lorus-card";
-    if (!unlocked) li.classList.add("lorus-card--locked");
+    li.dataset.lorusId = lorusId;
+    if (showLocked) li.classList.add("lorus-card--locked");
     li.setAttribute("role", "button");
     const name = ch.name || "Personnage";
 
@@ -554,7 +566,7 @@ function renderLorusGrid() {
 
     const label = document.createElement("span");
     label.className = "lorus-card-name";
-    label.textContent = unlocked ? name : "???";
+    label.textContent = showUnlockedUi ? name : "???";
 
     if (ch.classe) li.dataset.classe = ch.classe;
     const rarity = ch.rarity || (catalogIndex >= 0 ? catalogPersos()[catalogIndex]?.rarity : null);
@@ -562,7 +574,7 @@ function renderLorusGrid() {
     if (rarity) li.dataset.lorusRarity = rarity;
 
     const openDetail = () => {
-      if (isMegaAnimPlaying()) return;
+      if (isMegaAnimPlaying() || isLorusUnlockRevealPlaying()) return;
       openLorusDetail(ch, { unlocked });
     };
 
@@ -570,7 +582,7 @@ function renderLorusGrid() {
     li.removeAttribute("aria-disabled");
     li.setAttribute(
       "aria-label",
-      unlocked ? `Voir ${name}` : `Voir la fiche de ${name} — non débloqué`,
+      showUnlockedUi ? `Voir ${name}` : `Voir la fiche de ${name} — non débloqué`,
     );
 
     const parts = [img, label];
@@ -581,7 +593,7 @@ function renderLorusGrid() {
       badge.textContent = lorusRarityLabel({ rarity: resolvedRarity });
       parts.splice(1, 0, badge);
     }
-    if (!unlocked) {
+    if (showLocked) {
       const lock = document.createElement("span");
       lock.className = "lorus-card-lock";
       lock.setAttribute("aria-hidden", "true");
@@ -605,10 +617,17 @@ function renderLorusGrid() {
 
 async function openLorusPanel() {
   await loadPersosCatalog();
+  const pendingReveal = shouldForceLorusGridLocked();
   renderLorusGrid();
   lorusPanel.classList.remove("hidden");
   lorusPanel.hidden = false;
   document.getElementById("lorus-close")?.focus();
+  if (pendingReveal) {
+    await playLorusUnlockRevealIfNeeded({
+      getCardName: (id) => catalogPersos().find((p) => p.id === id)?.name ?? "???",
+      onDone: () => renderLorusGrid(),
+    });
+  }
 }
 
 function closeLorusPanel() {
@@ -778,7 +797,8 @@ async function reloadGameStateAfterAccountChange() {
   }
   showScreen("home");
   tryLockLandscape();
-  await playStarterRevealIfNeeded();
+  await markStarterRevealDoneIfNeeded();
+  await runHubTutoIfNeeded();
 }
 
 async function handleAccountChanged(opts = {}) {
@@ -912,6 +932,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("load", async () => {
   await runBootSync();
   ensureAccountsMigrated();
+  migrateHubTutoFromLegacyReveal();
   await loadPersosCatalog();
   await ensureSkinsCatalog();
   migrateSkinStorage();
@@ -926,6 +947,9 @@ window.addEventListener("load", async () => {
   initHubMenuUi();
   initHubAccountInfoUi();
   initProfileUi();
+  document.getElementById("btn-replay-hub-tuto")?.addEventListener("click", () => {
+    void replayHubTuto();
+  });
   initHubRosterUi(openRosterSlotEquip);
   initLorusDetailUi({ onAfterEquip: () => closeLorusPanel() });
   initHubCurrency();
@@ -980,6 +1004,10 @@ window.addEventListener("load", async () => {
   window.addEventListener("guerre-lorus-skin-change", () => {
     renderLorusGrid();
     renderHubRoster();
+  });
+  window.addEventListener("guerre-hub-tuto-replay-request", () => {
+    showScreen("home");
+    tryLockLandscape();
   });
   setInterval(enforceAppPresence, APP_WATCH_MS);
   if (isTutoComplete()) {

@@ -2,6 +2,7 @@ import { hasFullUnlock } from "./creator-mode.js";
 import { resetDromaxProgress } from "./dromax.js";
 import { resetShopKeys } from "./shop-keys.js";
 import { resetSkinsProgress } from "./lorus-skins.js";
+import { resetHubTuto } from "../tuto/tuto-store.js";
 
 const STORAGE_STARTER_REVEAL = "guerre_starter_reveal_done";
 
@@ -65,6 +66,7 @@ export function resetToStarterProgress() {
   localStorage.removeItem(STORAGE_EXTRA_LORUS);
   localStorage.removeItem(STORAGE_EXTRA_CARDS);
   localStorage.removeItem(STORAGE_STARTER_REVEAL);
+  resetHubTuto();
   resetShopKeys();
   resetDromaxProgress();
   resetSkinsProgress();

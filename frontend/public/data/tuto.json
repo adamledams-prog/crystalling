@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "steps": [
+    {
+      "id": "profile",
+      "message": "{tap} ton <strong>profil</strong> pour voir ton pseudo et ta carte.",
+      "target": "#hub-profile-zone",
+      "advance": "click",
+      "thenWaitProfileClose": true
+    },
+    {
+      "id": "menu",
+      "message": "Quand tu as fini, {tap} le <strong>menu</strong> (les trois traits en haut).",
+      "target": "#btn-hub-menu",
+      "advance": "click",
+      "closeHubMenu": true
+    },
+    {
+      "id": "lorus",
+      "message": "Tes <strong>Lorus</strong> sont ici — {tap} pour les consulter.",
+      "target": "#btn-lorus",
+      "fallbackTarget": "#hub-menu-panel",
+      "advance": "click",
+      "openHubMenu": true,
+      "finish": true
+    }
+  ]
+}
