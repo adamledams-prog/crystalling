@@ -1,4 +1,4 @@
-const CACHE = "guerre-v62";
+const CACHE = "guerre-v65";
 
 const ASSETS = [
   "./",
@@ -21,6 +21,8 @@ const ASSETS = [
   "./images/persos/skins/louis-virus-hacker-pixel.png",
   "./images/persos/skins/judas-mecha-leon.png",
   "./images/persos/skins/judas-mecha-leon-pixel.png",
+  "./images/persos/skins/rodeo-sentinelle-lame.png",
+  "./images/persos/skins/rodeo-sentinelle-lame-pixel.png",
   "./images/images__18_-removebg-preview (1).png",
   "./images/persos/persos.json",
   "./images/profile/battle-cards.json",

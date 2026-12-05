@@ -19,6 +19,7 @@ const SKIN_WEIGHTS = [
   { id: "roy-oracle-astral", chance: 0.1 },
   { id: "sanex-archange-celeste", chance: 0.07 },
   { id: "volta-reine-demoniaque", chance: 0.07 },
+  { id: "rodeo-sentinelle-lame", chance: 0.2 },
 ];
 
 let opening = false;
@@ -131,6 +132,9 @@ async function openReward() {
     src: skin.src,
     pixelSrc: skin.pixelSrc,
     rarity: skin.rarity,
+    accent: skin.accent,
+    cutout: Boolean(skin.cutout),
+    animation: skin.animation,
   });
   unlockSkin(skin.id);
   updateHubCurrencyDisplay();

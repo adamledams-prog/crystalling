@@ -5,7 +5,7 @@ body.skin-reveal-open {
 .skin-reveal {
   position: fixed;
   inset: 0;
-  z-index: 140;
+  z-index: 220;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -30,6 +30,59 @@ body.skin-reveal-open {
     radial-gradient(circle at 50% 48%, rgba(181, 82, 255, 0.42), transparent 34%),
     radial-gradient(circle at 50% 65%, rgba(32, 215, 255, 0.18), transparent 45%),
     linear-gradient(160deg, #09051b, #1d0c38 55%, #07172a);
+  transition: background 0.45s ease;
+}
+
+.skin-reveal[data-skin-accent="solar"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 190, 70, 0.45), transparent 36%),
+    linear-gradient(160deg, #1a1008, #3d2810 55%, #120a04);
+}
+
+.skin-reveal[data-skin-accent="virus"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(57, 255, 140, 0.28), transparent 36%),
+    linear-gradient(160deg, #041208, #0a2818 55%, #030a06);
+}
+
+.skin-reveal[data-skin-accent="thunder"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(80, 210, 255, 0.38), transparent 34%),
+    linear-gradient(160deg, #060a1a, #102040 55%, #040810);
+}
+
+.skin-reveal[data-skin-accent="astral"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 45% 38%, rgba(140, 90, 255, 0.42), transparent 34%),
+    radial-gradient(circle at 58% 62%, rgba(80, 220, 255, 0.22), transparent 40%),
+    linear-gradient(160deg, #09051b, #1d0c38 55%, #07172a);
+}
+
+.skin-reveal[data-skin-accent="demon"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 55, 30, 0.38), transparent 34%),
+    radial-gradient(circle at 50% 70%, rgba(120, 20, 80, 0.35), transparent 42%),
+    linear-gradient(160deg, #14040c, #280818 55%, #080204);
+}
+
+.skin-reveal[data-skin-accent="angel"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 245, 180, 0.45), transparent 36%),
+    radial-gradient(circle at 50% 68%, rgba(100, 230, 255, 0.2), transparent 42%),
+    linear-gradient(160deg, #101828, #284868 55%, #0a1420);
+}
+
+.skin-reveal[data-skin-accent="mecha"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 130, 48, 0.32), transparent 36%),
+    linear-gradient(160deg, #120c08, #28180c 55%, #0a0604);
+}
+
+.skin-reveal[data-skin-accent="blade"] .skin-reveal__backdrop {
+  background:
+    radial-gradient(circle at 38% 38%, rgba(70, 235, 255, 0.36), transparent 34%),
+    radial-gradient(circle at 62% 58%, rgba(255, 120, 50, 0.28), transparent 40%),
+    linear-gradient(160deg, #0c0618, #241040 52%, #120818);
 }
 
 .skin-reveal__curtain {
@@ -123,6 +176,53 @@ body.skin-reveal-open {
 
 .skin-reveal--active .skin-reveal__hero {
   animation: skin-reveal-hero 1.35s cubic-bezier(0.16, 0.9, 0.25, 1.18) 1.05s forwards;
+}
+
+.skin-reveal--active .skin-reveal__hero--cutout {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.skin-reveal--active .skin-reveal__hero--anim-reading,
+.skin-reveal--active .skin-reveal__hero--anim-hacker,
+.skin-reveal--active .skin-reveal__hero--anim-mecha,
+.skin-reveal--active .skin-reveal__hero--anim-thunder,
+.skin-reveal--active .skin-reveal__hero--anim-astral,
+.skin-reveal--active .skin-reveal__hero--anim-demon,
+.skin-reveal--active .skin-reveal__hero--anim-angel,
+.skin-reveal--active .skin-reveal__hero--anim-descend {
+  animation:
+    skin-reveal-hero 1.35s cubic-bezier(0.16, 0.9, 0.25, 1.18) 1.05s forwards,
+    skin-reveal-hero-idle 3.2s ease-in-out 2.5s infinite;
+}
+
+.skin-reveal--active .skin-reveal__hero--anim-blade {
+  animation:
+    skin-reveal-hero 1.35s cubic-bezier(0.16, 0.9, 0.25, 1.18) 1.05s forwards,
+    skin-blade-aim 2.65s ease-in-out 2.5s infinite;
+  transform-origin: 40% 36%;
+}
+
+.skin-reveal__hero[data-skin-accent="blade"] {
+  filter:
+    drop-shadow(0 0 14px rgba(255, 130, 48, 0.5))
+    drop-shadow(0 0 18px rgba(60, 220, 255, 0.45));
+}
+
+.skin-reveal[data-skin-accent="blade"] .skin-reveal__rings span {
+  border-color: rgba(70, 235, 255, 0.62);
+  border-left-color: rgba(255, 140, 50, 0.88);
+  box-shadow: 0 0 14px rgba(60, 220, 255, 0.35);
+}
+
+.skin-reveal[data-skin-accent="blade"] .skin-reveal__badge {
+  text-shadow:
+    0 0 12px rgba(60, 220, 255, 0.55),
+    0 0 18px rgba(255, 130, 48, 0.35);
+}
+
+.skin-reveal[data-skin-accent="blade"] .skin-reveal__spotlight {
+  background: radial-gradient(circle, rgba(70, 235, 255, 0.28), transparent 62%);
 }
 
 .skin-reveal__rings {
@@ -324,6 +424,28 @@ body.skin-reveal-open {
     transform: scale(2.4) rotate(28deg);
     filter: blur(7px) drop-shadow(0 0 42px white);
   }
+}
+
+@keyframes skin-reveal-hero-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+
+.skin-reveal__hero[data-skin-accent="thunder"] {
+  filter: drop-shadow(0 0 18px rgba(70, 205, 255, 0.55));
+}
+
+.skin-reveal__hero[data-skin-accent="demon"] {
+  filter: drop-shadow(0 0 18px rgba(255, 50, 35, 0.65));
+}
+
+.skin-reveal__hero[data-skin-accent="angel"] {
+  filter: drop-shadow(0 0 20px rgba(255, 230, 120, 0.7));
 }
 
 @keyframes skin-reveal-hero {

@@ -34,9 +34,14 @@ import {
 } from "./lorus-rarity.js";
 import {
   ensureSkinsCatalog,
+  canonicalCharacterId,
+  getSkinById,
   getSkinsCatalog,
+  isEquippedSkin,
   isSkinUnlocked,
+  setEquippedSkin,
   unlockSkin,
+  applySkinAccentToElement,
 } from "./lorus-skins.js";
 
 const PERSOS_URL = "./images/persos/persos.json";
@@ -230,6 +235,18 @@ function renderShopOffers() {
       img.width = 72;
       img.height = 72;
       img.draggable = false;
+      if (offer.kind === "skin_direct") {
+        const skinMeta = getSkinById(offer.skinId);
+        if (skinMeta) {
+          applySkinAccentToElement(img, skinMeta);
+          if (skinMeta.cutout) img.classList.add("shop-offer-thumb--cutout");
+          if (skinMeta.animation) {
+            img.classList.add("shop-offer-thumb--live");
+            img.dataset.skinAnim = skinMeta.animation;
+          }
+          if (skinMeta.accent) card.dataset.skinAccent = skinMeta.accent;
+        }
+      }
       head.append(img);
     } else {
       const icon = document.createElement("span");
@@ -279,9 +296,36 @@ function renderShopOffers() {
     btn.className = "shop-buy-btn";
     const canAfford = getCurrency() >= offer.price;
     const alreadyOwned = offer.kind === "skin_direct" && isSkinUnlocked(offer.skinId);
-    btn.textContent = alreadyOwned ? "Possédé" : canAfford ? "Acheter" : "Pas assez";
-    btn.disabled = alreadyOwned || !canAfford;
-    btn.addEventListener("click", () => purchaseOffer(offer));
+    const skinMeta = alreadyOwned ? getSkinById(offer.skinId) : null;
+    const skinEquipped = Boolean(skinMeta) && isEquippedSkin(skinMeta.characterId, offer.skinId);
+    btn.textContent = alreadyOwned
+      ? skinEquipped
+        ? "Équipé"
+        : "Équiper"
+      : canAfford
+        ? "Acheter"
+        : "Pas assez";
+    btn.disabled = !alreadyOwned && !canAfford;
+    btn.addEventListener("click", () => {
+      if (offer.kind === "skin_direct" && isSkinUnlocked(offer.skinId)) {
+        const skin = getSkinById(offer.skinId);
+        if (!skin?.characterId) {
+          setShopToast("Skin introuvable.", { error: true });
+          return;
+        }
+        const who = canonicalCharacterId(skin.characterId);
+        if (isEquippedSkin(who, offer.skinId)) {
+          setEquippedSkin(who, null);
+          setShopToast("Apparence classique restaurée.");
+        } else {
+          setEquippedSkin(who, offer.skinId);
+          setShopToast(`${offer.name} équipé !`);
+        }
+        renderShopOffers();
+        return;
+      }
+      purchaseOffer(offer);
+    });
     foot.append(btn);
 
     card.append(head, meta, foot);
@@ -330,11 +374,15 @@ async function purchaseOffer(offer) {
     addLorusKeys(1);
     setShopToast("Clé Lorus ajoutée — choisis ton personnage !");
   } else if (offer.kind === "skin_direct") {
+    const skinMeta = getSkinById(offer.skinId);
     await playSkinReveal({
       name: `${offer.characterName || "Lorus"} · ${offer.name}`,
       src: offer.src,
       pixelSrc: offer.pixelSrc,
       rarity: offer.rarity,
+      accent: skinMeta?.accent,
+      cutout: Boolean(skinMeta?.cutout),
+      animation: skinMeta?.animation,
     });
     unlockSkin(offer.skinId);
     setShopToast(`${offer.name} est débloqué !`);

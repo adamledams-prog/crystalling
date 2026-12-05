@@ -51,8 +51,30 @@ export function isSkinRevealPlaying() {
   return playing;
 }
 
-export async function playSkinReveal({ name, src, pixelSrc, rarity = "legendary" }) {
-  if (playing) return;
+function preloadSkinImage(url) {
+  if (!url) return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
+export async function playSkinReveal({
+  name,
+  src,
+  pixelSrc,
+  rarity = "legendary",
+  accent = "",
+  cutout = false,
+  animation = "",
+}) {
+  let spins = 0;
+  while (playing && spins < 120) {
+    await wait(50);
+    spins += 1;
+  }
   playing = true;
   const el = ensureRoot();
   const hero = el.querySelector(".skin-reveal__hero");
@@ -60,9 +82,22 @@ export async function playSkinReveal({ name, src, pixelSrc, rarity = "legendary"
   const rarityEl = el.querySelector(".skin-reveal__rarity");
   const imageSrc = src || pixelSrc || "";
 
+  await preloadSkinImage(imageSrc);
+
+  if (accent) el.dataset.skinAccent = accent;
+  else delete el.dataset.skinAccent;
+
   if (hero) {
     hero.src = imageSrc;
     hero.classList.toggle("skin-reveal__hero--pixel", Boolean(pixelSrc && imageSrc === pixelSrc));
+    hero.classList.toggle("lorus-skin-cutout", Boolean(cutout));
+    hero.classList.toggle("skin-reveal__hero--cutout", Boolean(cutout));
+    if (accent) hero.dataset.skinAccent = accent;
+    else delete hero.dataset.skinAccent;
+    [...hero.classList].forEach((cls) => {
+      if (cls.startsWith("skin-reveal__hero--anim-")) hero.classList.remove(cls);
+    });
+    if (animation) hero.classList.add(`skin-reveal__hero--anim-${animation}`);
   }
   if (nameEl) nameEl.textContent = name || "Skin";
   if (rarityEl) {

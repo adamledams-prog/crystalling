@@ -260,9 +260,43 @@
 .shop-offer-thumb {
   width: 72px;
   height: 72px;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center bottom;
   image-rendering: pixelated;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+.shop-offer-thumb--cutout {
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.shop-offer-thumb--live[data-skin-anim="blade"] {
+  animation: shop-skin-blade-thumb 2.8s ease-in-out infinite;
+  transform-origin: 55% 45%;
+}
+
+.shop-offer[data-skin-accent="blade"] {
+  border-color: rgba(70, 210, 255, 0.38);
+  background:
+    linear-gradient(165deg, rgba(255, 110, 40, 0.1), rgba(20, 12, 36, 0.45)),
+    rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.3),
+    0 0 16px rgba(60, 200, 255, 0.12);
+}
+
+@keyframes shop-skin-blade-thumb {
+  0%,
+  100% {
+    transform: rotate(0deg);
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 6px rgba(60, 220, 255, 0.25));
+  }
+  45%,
+  55% {
+    transform: rotate(-5deg) scale(1.04);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(60, 230, 255, 0.55));
+  }
 }
 
 .shop-offer-icon {

@@ -3,10 +3,12 @@ import { getCatalogPersos } from "../lorus/lorus-catalog.js";
 import { lorusReducedMotion } from "./lorus-neon-sparks.js";
 import {
   ensureSkinsCatalog,
-  getEquippedSkinId,
+  canonicalCharacterId,
   getSkinsCatalog,
+  isEquippedSkin,
   isSkinUnlocked,
   setEquippedSkin,
+  applySkinAccentToElement,
 } from "./lorus-skins.js";
 
 /** @param {object} skin */
@@ -18,6 +20,7 @@ function applySkinAnimStage(stage, skin) {
     "skins-detail-stage--descend",
     "skins-detail-stage--shadow",
     "skins-detail-stage--look",
+    "skins-detail-stage--blade",
     "skins-detail-stage--mecha",
     "skins-detail-stage--thunder",
     "skins-detail-stage--astral",
@@ -30,6 +33,7 @@ function applySkinAnimStage(stage, skin) {
     descend: "skins-detail-stage--descend",
     shadow: "skins-detail-stage--shadow",
     look: "skins-detail-stage--look",
+    blade: "skins-detail-stage--blade",
     mecha: "skins-detail-stage--mecha",
     thunder: "skins-detail-stage--thunder",
     astral: "skins-detail-stage--astral",
@@ -49,6 +53,7 @@ function applySkinAnimImg(img, skin) {
     "skins-detail-img--descend",
     "skins-detail-img--shadow",
     "skins-detail-img--look",
+    "skins-detail-img--blade",
     "skins-detail-img--mecha",
     "skins-detail-img--thunder",
     "skins-detail-img--astral",
@@ -56,7 +61,7 @@ function applySkinAnimImg(img, skin) {
     "skins-detail-img--angel",
   );
   if (skin.animation) img.classList.add(`skins-detail-img--${skin.animation}`);
-  if (skin.cutout) img.classList.add("lorus-skin-cutout");
+  applySkinAccentToElement(img, skin);
 }
 
 function el(id) {
@@ -125,7 +130,7 @@ function renderSkinsGrid() {
     li.className = "skins-card";
     li.style.setProperty("--skin-i", String(index));
 
-    const equipped = getEquippedSkinId(skin.characterId) === skin.id;
+    const equipped = isEquippedSkin(skin.characterId, skin.id);
     const unlocked = isSkinUnlocked(skin.id);
 
     const btn = document.createElement("button");
@@ -145,7 +150,8 @@ function renderSkinsGrid() {
     thumb.loading = "lazy";
     thumb.decoding = "async";
     thumb.draggable = false;
-    if (skin.cutout) thumb.classList.add("lorus-skin-cutout");
+    applySkinAccentToElement(thumb, skin);
+    if (skin.animation) thumb.classList.add("skins-card__thumb--live");
 
     if (equipped || !unlocked) {
       const mark = document.createElement("span");
@@ -206,10 +212,20 @@ function showSkinDetail(skin) {
     applySkinAnimStage(stage, skin);
   }
 
+  const fx = el("skins-detail-fx");
+  fx?.querySelectorAll(".skin-blade-spark").forEach((node) => node.remove());
+  if (skin.animation === "blade") {
+    for (const i of [1, 2, 3]) {
+      const spark = document.createElement("span");
+      spark.className = `skin-blade-spark skin-blade-spark--${i}`;
+      fx?.append(spark);
+    }
+  }
+
   hero.replaceChildren();
   const img = document.createElement("img");
   img.className = "skins-detail-img";
-    applySkinAnimImg(img, skin);
+  applySkinAnimImg(img, skin);
   img.src = skin.src || skin.pixelSrc || "";
   img.alt = "";
   img.draggable = false;
@@ -220,7 +236,7 @@ function showSkinDetail(skin) {
     nameEl.textContent = `${characterLabel(skin.characterId)} · ${skin.name || "Skin"} · ${rarityLabel}`;
   }
 
-  const equipped = getEquippedSkinId(skin.characterId) === skin.id;
+  const equipped = isEquippedSkin(skin.characterId, skin.id);
   const unlocked = isSkinUnlocked(skin.id);
   if (equipBtn) {
     equipBtn.hidden = false;
@@ -233,10 +249,11 @@ function showSkinDetail(skin) {
     equipBtn.disabled = !unlocked;
     equipBtn.onclick = () => {
       if (!unlocked) return;
+      const who = canonicalCharacterId(skin.characterId);
       if (equipped) {
-        setEquippedSkin(skin.characterId, null);
+        setEquippedSkin(who, null);
       } else {
-        setEquippedSkin(skin.characterId, skin.id);
+        setEquippedSkin(who, skin.id);
       }
       renderSkinsGrid();
       showSkinDetail(skin);

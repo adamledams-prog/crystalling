@@ -129,6 +129,125 @@ body.lorus-detail-open {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
 }
 
+.lorus-detail-main[data-skin-accent]::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: min(72%, 13rem);
+  aspect-ratio: 1;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: lorus-detail-skin-aura 3.2s ease-in-out infinite;
+}
+
+.lorus-detail-main[data-skin-accent="solar"]::before {
+  background: radial-gradient(circle, rgba(255, 200, 90, 0.28), transparent 68%);
+}
+
+.lorus-detail-main[data-skin-accent="virus"]::before {
+  background: radial-gradient(circle, rgba(57, 255, 140, 0.22), transparent 68%);
+}
+
+.lorus-detail-main[data-skin-accent="mecha"]::before {
+  background: radial-gradient(circle, rgba(255, 130, 48, 0.25), transparent 68%);
+}
+
+.lorus-detail-main[data-skin-accent="blade"]::before {
+  background:
+    radial-gradient(circle at 42% 40%, rgba(60, 225, 255, 0.32), transparent 52%),
+    radial-gradient(circle at 58% 58%, rgba(255, 130, 48, 0.22), transparent 62%);
+  animation: lorus-detail-blade-aura 2.6s ease-in-out infinite;
+}
+
+.lorus-detail-main[data-skin-accent="blade"]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 34%;
+  left: 54%;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 2px solid rgba(80, 240, 255, 0.55);
+  border-radius: 50%;
+  background:
+    linear-gradient(rgba(80, 240, 255, 0.85), rgba(80, 240, 255, 0.85)) center/2px 100% no-repeat,
+    linear-gradient(90deg, rgba(80, 240, 255, 0.85), rgba(80, 240, 255, 0.85)) center/100% 2px no-repeat;
+  box-shadow:
+    0 0 0 1px rgba(255, 140, 50, 0.35),
+    0 0 12px rgba(60, 220, 255, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.65);
+  animation: lorus-detail-blade-lock 2.65s ease-in-out infinite;
+}
+
+.lorus-detail-main[data-skin-accent="thunder"]::before {
+  background: radial-gradient(circle, rgba(80, 210, 255, 0.3), transparent 68%);
+}
+
+.lorus-detail-main[data-skin-accent="astral"]::before {
+  background: radial-gradient(circle, rgba(120, 90, 255, 0.32), transparent 68%);
+}
+
+.lorus-detail-main[data-skin-accent="demon"]::before {
+  background: radial-gradient(circle, rgba(255, 55, 35, 0.28), transparent 68%);
+}
+
+.lorus-detail-main[data-skin-accent="angel"]::before {
+  background: radial-gradient(circle, rgba(255, 235, 140, 0.34), transparent 68%);
+}
+
+.lorus-detail-main {
+  position: relative;
+}
+
+.lorus-detail-main .lorus-detail-hero {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes lorus-detail-skin-aura {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translateX(-50%) scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@keyframes lorus-detail-blade-aura {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: translateX(-50%) scale(0.96);
+  }
+  45%,
+  55% {
+    opacity: 1;
+    transform: translateX(-46%) scale(1.08);
+  }
+}
+
+@keyframes lorus-detail-blade-lock {
+  0%,
+  30%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  40%,
+  58% {
+    opacity: 0.92;
+    transform: translate(-46%, -52%) scale(1);
+  }
+}
+
 .lorus-detail-hero.lorus-skin-anim--reading {
   animation: skin-reading-idle 2.6s ease-in-out infinite;
   transform-origin: 55% 70%;
@@ -152,6 +271,11 @@ body.lorus-detail-open {
 .lorus-detail-hero.lorus-skin-anim--look {
   animation: skin-look-aside 2.5s ease-in-out infinite;
   transform-origin: 45% 40%;
+}
+
+.lorus-detail-hero.lorus-skin-anim--blade {
+  animation: skin-blade-aim 2.65s ease-in-out infinite;
+  transform-origin: 40% 36%;
 }
 
 .lorus-detail-hero.lorus-skin-anim--mecha {
@@ -367,6 +491,26 @@ body.lorus-detail-open {
 .lorus-detail-skin-opt--active {
   border-color: var(--gold);
   box-shadow: 0 0 12px rgba(232, 197, 71, 0.35);
+}
+
+.lorus-detail-skin-opt--denied {
+  animation: lorus-detail-skin-denied 0.42s ease;
+}
+
+@keyframes lorus-detail-skin-denied {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
 }
 
 .lorus-detail-stats {

@@ -555,7 +555,7 @@ function pulseChestOpen() {
   }
 }
 
-async function performChestOpen({ fromAutoGift = false } = {}) {
+async function performChestOpen({ fromAutoGift = false, rollLoot = rollCreatorChestLoot } = {}) {
   if (chestOpening) return;
   if (fromAutoGift) {
     if (giftOpensRemaining <= 0) return;
@@ -584,7 +584,7 @@ async function performChestOpen({ fromAutoGift = false } = {}) {
   hit.disabled = true;
   el("creator-chest-open-hint")?.classList.add("creator-chest-fs__open-hint--hide");
 
-  const wonPromise = rollCreatorChestLoot();
+  const wonPromise = rollLoot();
 
   chestStage?.classList.remove("hidden");
   if (chestStage) chestStage.hidden = false;
@@ -640,6 +640,24 @@ export async function startGiftChestOpens(count) {
   openChestPanel({ skipEnter: true });
   await waitMs(80);
   await performChestOpen({ fromAutoGift: true });
+}
+
+/** Code skin déjà possédé : une ouverture de boîte avec un montant fixe (ex. 200 pièces). */
+export async function startGiftChestFixedCoins(amount) {
+  const coins = Math.max(1, Math.floor(Number(amount) || 0));
+  giftAutoMode = true;
+  document.body.classList.add("creator-chest-auto-open");
+  giftOpensRemaining = 1;
+  openChestPanel({ skipEnter: true });
+  await waitMs(80);
+  await performChestOpen({
+    fromAutoGift: true,
+    rollLoot: async () => {
+      addCurrency(coins);
+      updateHubCurrencyDisplay();
+      return [{ id: 1, view: { kind: "coins", amount: coins } }];
+    },
+  });
 }
 
 export function syncCreatorChestUi() {

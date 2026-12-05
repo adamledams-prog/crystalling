@@ -102,5 +102,18 @@
     "cutout": true,
     "src": "./images/persos/skins/sanex-archange-celeste.png",
     "pixelSrc": "./images/persos/skins/sanex-archange-celeste-pixel.png"
+  },
+  {
+    "id": "rodeo-sentinelle-lame",
+    "characterId": "rodeo",
+    "characterName": "Rodeo",
+    "name": "Sentinelle lame",
+    "rarity": "legendary",
+    "theme": "robot",
+    "animation": "blade",
+    "accent": "blade",
+    "cutout": true,
+    "src": "./images/persos/skins/rodeo-sentinelle-lame.png",
+    "pixelSrc": "./images/persos/skins/rodeo-sentinelle-lame-pixel.png"
   }
 ]

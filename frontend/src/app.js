@@ -24,8 +24,10 @@ import { initCreatorDromaxDebugUi, initDromaxStorage, refreshDromaxUi } from "./
 import { closeDromaxPanel, initDromaxPanelUi } from "./features/hub/dromax-panel.js";
 import { closeSkinsPanel, initCreatorSkinsUi, syncCreatorSkinsUi } from "./features/hub/creator-skins.js";
 import {
-  applySkinCutoutClass,
+  applySkinPresentation,
   ensureSkinsCatalog,
+  migrateSkinStorage,
+  sanitizeEquippedSkins,
   resolveLorusDisplaySrc,
 } from "./features/hub/lorus-skins.js";
 import { isLorusUnlocked, resetToStarterProgress } from "./features/hub/unlocks.js";
@@ -548,7 +550,7 @@ function renderLorusGrid() {
     img.height = 96;
     img.draggable = false;
     if (ch.pixelSrc && thumbSrc === ch.pixelSrc) img.classList.add("lorus-card-img--pixel");
-    applySkinCutoutClass(img, lorusId);
+    applySkinPresentation(img, lorusId);
 
     const label = document.createElement("span");
     label.className = "lorus-card-name";
@@ -749,6 +751,9 @@ async function reloadGameStateAfterAccountChange() {
   closeDromaxPanel();
   closeSkinsPanel();
   closeProfilePanel();
+  await ensureSkinsCatalog();
+  migrateSkinStorage();
+  sanitizeEquippedSkins();
   initCreatorModeFromStorage();
   syncPlatineCreatorUi();
   syncCreatorChestUi();
@@ -909,6 +914,8 @@ window.addEventListener("load", async () => {
   ensureAccountsMigrated();
   await loadPersosCatalog();
   await ensureSkinsCatalog();
+  migrateSkinStorage();
+  sanitizeEquippedSkins();
   await syncInstalledState();
   initCreatorModeFromStorage();
   if (isCreatorMode()) enterCreatorLobby();

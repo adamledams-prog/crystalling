@@ -1,6 +1,6 @@
 /** Plateau : colonnes attaquant (6) / défenseur (3). */
 
-import { applySkinCutoutClass, resolveLorusDisplaySrc } from "./lorus-skins.js";
+import { applySkinPresentation, resolveLorusDisplaySrc } from "./lorus-skins.js";
 
 export const STORAGE_ROSTER = "guerre_hub_roster";
 const HUB_SLOT_COUNTS = { attaquant: 6, defenseur: 3 };
@@ -98,7 +98,7 @@ function paintSlot(el, entry, { clickable = false } = {}) {
   img.width = 120;
   img.height = 120;
   img.draggable = false;
-  applySkinCutoutClass(img, entry.id || entry.src);
+  applySkinPresentation(img, entry.id || entry.src, { hub: true });
 
   const label = document.createElement("span");
   label.className = "hub-slot-name";

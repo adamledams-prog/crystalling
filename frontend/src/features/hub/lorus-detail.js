@@ -9,15 +9,18 @@ import {
 import { lorusRarityLabel, getLorusRarity } from "./lorus-rarity.js";
 import { formatPortee, formatStatDisplay, getPersoStatsAtLevel } from "./lorus-stats.js";
 import {
-  applySkinCutoutClass,
+  applySkinAccentToElement,
+  applySkinPresentation,
   canChangeLorusSkins,
-  getEquippedSkinId,
+  getEquippedSkinForCharacter,
   getSkinById,
+  canonicalCharacterId,
+  isEquippedSkin,
+  ensureSkinsCatalog,
   getSkinsForCharacter,
-  isSkinUnlocked,
+  getUnlockedSkinsForCharacter,
   resolveLorusDisplaySrc,
   setEquippedSkin,
-  skinUsesCutout,
 } from "./lorus-skins.js";
 
 let panelEl = null;
@@ -106,7 +109,6 @@ function syncLockedUi() {
     upgrade.disabled = locked;
     upgrade.hidden = locked;
   }
-  if (foot) foot.hidden = locked;
   if (hint) {
     hint.hidden = !locked;
     hint.classList.toggle("hidden", !locked);
@@ -141,9 +143,9 @@ function syncUpgradeButton(level) {
 function paintDetailHero() {
   const img = document.getElementById("lorus-detail-hero");
   if (!img || !currentChar) return;
-  const characterId = currentChar.id || currentChar.src;
+  const characterId = canonicalCharacterId(currentChar);
   const src = resolveLorusDisplaySrc(currentChar);
-  const skin = getSkinById(getEquippedSkinId(characterId));
+  const skin = getEquippedSkinForCharacter(characterId);
   img.src = src;
   img.classList.toggle(
     "lorus-detail-hero--pixel",
@@ -155,6 +157,7 @@ function paintDetailHero() {
     "lorus-skin-anim--descend",
     "lorus-skin-anim--shadow",
     "lorus-skin-anim--look",
+    "lorus-skin-anim--blade",
     "lorus-skin-anim--mecha",
     "lorus-skin-anim--thunder",
     "lorus-skin-anim--astral",
@@ -165,6 +168,7 @@ function paintDetailHero() {
   if (skin?.animation === "hacker") img.classList.add("lorus-skin-anim--hacker");
   if (skin?.animation === "shadow") img.classList.add("lorus-skin-anim--shadow");
   if (skin?.animation === "look") img.classList.add("lorus-skin-anim--look");
+  if (skin?.animation === "blade") img.classList.add("lorus-skin-anim--blade");
   if (skin?.animation === "mecha") img.classList.add("lorus-skin-anim--mecha");
   if (skin?.animation === "thunder") img.classList.add("lorus-skin-anim--thunder");
   if (skin?.animation === "astral") img.classList.add("lorus-skin-anim--astral");
@@ -175,7 +179,12 @@ function paintDetailHero() {
     void img.offsetWidth;
     img.classList.add("lorus-skin-anim--descend");
   }
-  applySkinCutoutClass(img, characterId);
+  applySkinPresentation(img, characterId);
+  const main = img.closest(".lorus-detail-main");
+  if (main) {
+    if (skin?.accent) main.dataset.skinAccent = skin.accent;
+    else delete main.dataset.skinAccent;
+  }
 }
 
 function renderSkinChoices() {
@@ -184,24 +193,21 @@ function renderSkinChoices() {
   if (!wrap || !choices || !currentChar) return;
 
   choices.replaceChildren();
-  const characterId = currentChar.id || currentChar.src;
+  const characterId = canonicalCharacterId(currentChar);
   const skins = getSkinsForCharacter(characterId);
-  const unlockedSkins = skins.filter((s) => isSkinUnlocked(s.id));
+  const unlockedSkins = getUnlockedSkinsForCharacter(characterId);
   const creatorAll = canChangeLorusSkins();
-  const canChange =
-    currentUnlocked && (creatorAll ? skins.length > 0 : unlockedSkins.length > 0);
+  const canChange = creatorAll ? skins.length > 0 : unlockedSkins.length > 0;
 
   wrap.classList.toggle("hidden", !canChange);
   wrap.hidden = !canChange;
   if (!canChange) return;
 
-  const equipped = getEquippedSkinId(characterId);
-
   const addChoice = (label, skinId, thumbSrc) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lorus-detail-skin-opt";
-    const active = (skinId || "") === (equipped || "");
+    const active = isEquippedSkin(characterId, skinId || "");
     btn.classList.toggle("lorus-detail-skin-opt--active", active);
     btn.setAttribute("aria-pressed", active ? "true" : "false");
 
@@ -211,18 +217,22 @@ function renderSkinChoices() {
     im.width = 64;
     im.height = 64;
     im.draggable = false;
-    if (skinId && skinUsesCutout(getSkinById(skinId))) {
-      im.classList.add("lorus-skin-cutout");
-    }
+    if (skinId) applySkinAccentToElement(im, getSkinById(skinId));
 
     const lab = document.createElement("span");
     lab.textContent = label;
 
     btn.append(im, lab);
-    btn.addEventListener("click", () => {
-      setEquippedSkin(characterId, skinId || null);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const ok = setEquippedSkin(characterId, skinId || null);
+      if (!ok && skinId) btn.classList.add("lorus-detail-skin-opt--denied");
       renderSkinChoices();
       paintDetailHero();
+      if (!ok && skinId) {
+        window.setTimeout(() => btn.classList.remove("lorus-detail-skin-opt--denied"), 450);
+      }
     });
     choices.append(btn);
   };
@@ -257,16 +267,16 @@ export function closeLorusDetail() {
   currentUnlocked = true;
 }
 
-export function openLorusDetail(ch, { unlocked = true } = {}) {
+export async function openLorusDetail(ch, { unlocked = true } = {}) {
   ensurePanel();
   if (!panelEl || !ch) return;
+  await ensureSkinsCatalog();
   currentChar = ch;
   currentUnlocked = unlocked;
 
   const id = ch.id || ch.src;
   const level = unlocked ? getLorusLevel(id) : 1;
 
-  const img = document.getElementById("lorus-detail-hero");
   const nameEl = document.getElementById("lorus-detail-name");
   const classeEl = document.getElementById("lorus-detail-classe");
   const rarityEl = document.getElementById("lorus-detail-rarity");
@@ -274,6 +284,7 @@ export function openLorusDetail(ch, { unlocked = true } = {}) {
 
   paintDetailHero();
   renderSkinChoices();
+  syncLockedUi();
   if (nameEl) nameEl.textContent = ch.name || "Lorus";
   if (classeEl) classeEl.textContent = claseLabel(ch.classe);
   if (rarityEl) {
@@ -292,7 +303,6 @@ export function openLorusDetail(ch, { unlocked = true } = {}) {
   syncProgressUi(level);
   syncStatsUi(level);
   syncUpgradeButton(level);
-  syncLockedUi();
 
   panelEl.classList.remove("hidden");
   panelEl.hidden = false;
@@ -339,7 +349,12 @@ export function initLorusDetailUi({ onAfterEquip: afterEquip } = {}) {
     upgradeBtn.prepend(createCurrencyIconEl({ small: true }));
   }
 
+  let skinUiSync = false;
   window.addEventListener("guerre-lorus-skin-change", () => {
-    if (currentChar) refreshDetailUi();
+    if (!currentChar || skinUiSync) return;
+    skinUiSync = true;
+    renderSkinChoices();
+    paintDetailHero();
+    skinUiSync = false;
   });
 }
